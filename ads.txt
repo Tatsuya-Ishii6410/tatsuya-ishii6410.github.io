@@ -1,0 +1,1 @@
+# 承認後に発行される行をここへ貼る例: google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

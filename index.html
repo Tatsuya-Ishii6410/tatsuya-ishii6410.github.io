@@ -1,0 +1,2164 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body><title>経営者人生ゲーム|3年で会社を育てる無料経営シミュレーション</title><meta name="description" content="3年間・36ヶ月で会社を育てる経営シミュレーションゲーム。業種を選び、経営判断とカードを使って黒字倒産を避けよう。">
+<meta property="og:title" content="経営者人生ゲーム"><meta property="og:description" content="3年間で会社を育てる、ブラウザ経営ゲーム。無料。"><meta property="og:type" content="website">
+<!-- AdSense: 承認後にここへ発行されたスクリプトを貼る -->
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* レイアウト: 1カラムのボードゲーム卓。上にすごろくトラック、下に今月の判断カードを積む。
+   配色は3色(ink=紺 / sun=黄 / pop=赤)とその淡色のみ。黒字・良い=紺、赤字・危険=赤、注目=黄。 */
+:root {
+  --ink: #1c2557;
+  --sun: #ffc93c;
+  --pop: #ff5b4d;
+  --paper: #ffffff;
+  --field: #eef1fc;
+  --ink-soft: #dfe5fa;
+  --sun-soft: #fff0bf;
+  --pop-soft: #ffe0dc;
+  --mute: #5a6397;
+  --line: #c9d1f0;
+  --font: 'Noto Sans JP', 'Noto Sans CJK JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  padding-block: 14px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.wrap > * { min-width: 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { text-wrap: balance; }
+button { font-family: inherit; color: inherit; }
+.neg { color: var(--pop); }
+small, .small { font-size: 12.5px; color: var(--mute); }
+
+.btn {
+  border: 3px solid var(--ink); background: var(--sun); color: var(--ink);
+  font-weight: 900; font-size: 16px; border-radius: 14px; padding: 10px 18px; min-height: 48px;
+  box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: transform .08s, box-shadow .08s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn.alt { background: var(--paper); }
+.btn[disabled] { opacity: .4; box-shadow: none; transform: none; cursor: not-allowed; }
+button:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+.ghost { border: 2px solid var(--ink); background: transparent; border-radius: 10px; font-weight: 700; font-size: 13px; padding: 4px 10px; min-height: 34px; cursor: pointer; }
+
+.card { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); padding: 16px; }
+.label { font-size: 12.5px; font-weight: 700; color: var(--mute); letter-spacing: .04em; }
+
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top .yr { font-size: 28px; font-weight: 900; line-height: 1.15; }
+.top .turn { font-size: 13px; color: var(--mute); font-weight: 700; }
+.top .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.track { display: flex; flex-direction: column; gap: 8px; }
+.trow .tlab { font-size: 11.5px; font-weight: 700; color: var(--mute); }
+.tcells { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+.cell { aspect-ratio: 1; border: 2px solid var(--line); border-radius: 7px; background: var(--paper); font-size: 11px; font-weight: 700; color: var(--mute); display: flex; align-items: center; justify-content: center; }
+.cell.win { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.cell.lose { background: var(--pop); border-color: var(--pop); color: var(--paper); }
+.cell.fisc { border-bottom-width: 5px; }
+.cell.now { background: var(--sun); border-color: var(--ink); color: var(--ink); font-weight: 900; transform: scale(1.18); position: relative; z-index: 1; box-shadow: 0 2px 0 var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--mute); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 2px solid var(--ink); }
+
+.cash .big { font-size: 44px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cash .big small { font-size: 16px; font-weight: 900; color: inherit; margin-left: 4px; }
+.cash .sub { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--mute); font-weight: 500; }
+.cash.danger { background: var(--pop-soft); }
+.mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mini > div { background: var(--ink-soft); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.mini b { display: block; font-size: 22px; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.mini b span { font-size: 13px; }
+.mini small { display: block; line-height: 1.4; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { font-size: 12px; font-weight: 700; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 10px; background: var(--paper); }
+.pill.on { background: var(--sun); }
+.gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.gauges > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; min-width: 0; }
+.gauge { display: inline-flex; gap: 3px; flex: none; }
+.gauge i { width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.gauge i.on { background: var(--sun); }
+.gauge i.on.red { background: var(--pop); }
+.gword { font-size: 12px; color: var(--mute); font-weight: 700; margin-left: 4px; }
+.goal { margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--line); font-size: 13.5px; display: grid; gap: 2px; }
+.goal b { font-weight: 900; }
+.goal .now { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+
+.ev { position: relative; }
+.ev.good { background: var(--sun-soft); }
+.ev.bad { background: var(--pop-soft); }
+.ev .tag { display: inline-block; font-size: 12px; font-weight: 900; border: 2px solid var(--ink); border-radius: 999px; padding: 0 12px; background: var(--paper); margin-bottom: 6px; }
+.ev.good .tag { background: var(--sun); }
+.ev.bad .tag { background: var(--pop); color: var(--paper); }
+.ev h2 { font-size: 22px; font-weight: 900; line-height: 1.3; }
+.ev p { margin-top: 4px; }
+.evres { margin-top: 10px; font-weight: 700; padding: 8px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; }
+.choices { display: grid; gap: 10px; margin-top: 12px; }
+.choice-btn { text-align: left; border: 3px solid var(--ink); background: var(--paper); border-radius: 14px; padding: 10px 14px; min-height: 56px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); display: block; width: 100%; }
+.choice-btn b { font-size: 16px; font-weight: 900; display: block; }
+.choice-btn span { font-size: 13px; color: var(--mute); display: block; line-height: 1.45; }
+.choice-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.choice-btn[disabled] { opacity: .45; box-shadow: none; cursor: not-allowed; }
+.mileno { font-size: 12px; font-weight: 900; color: var(--mute); }
+.minilog { display: grid; gap: 4px; font-size: 13px; }
+.minilog div { display: flex; gap: 8px; flex-wrap: wrap; }
+.minilog b { font-weight: 900; }
+@media (prefers-reduced-motion: no-preference) {
+  .ev { animation: pop-in .25s ease-out; }
+  @keyframes pop-in { from { transform: scale(.97); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+}
+
+.advisor { display: flex; gap: 10px; align-items: flex-start; background: var(--sun-soft); border: 3px solid var(--ink); border-radius: 18px 18px 18px 4px; padding: 10px 14px; }
+.advisor .who { flex: none; font-size: 12px; font-weight: 900; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 2px 10px; white-space: nowrap; margin-top: 2px; }
+.advisor p { font-size: 14px; font-weight: 500; min-width: 0; }
+@media (max-width: 420px) { .advisor { flex-direction: column; gap: 4px; } }
+
+.secy { display: flex; align-items: flex-end; gap: 10px; }
+.secy .av { flex: none; width: 76px; height: 76px; border: 3px solid var(--ink); border-radius: 50%; background: var(--sun-soft); overflow: hidden; box-shadow: 0 3px 0 var(--ink); }
+.secy .av img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.secy .bub { position: relative; flex: 1 1 auto; min-width: 0; background: var(--sun-soft); border: 3px solid var(--ink); border-radius: 18px 18px 18px 4px; padding: 8px 12px; }
+.secy .nm { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+.secy .nm b { font-size: 12px; font-weight: 900; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 0 10px; white-space: nowrap; }
+.secy .nm span { font-size: 11.5px; font-weight: 700; color: var(--mute); }
+.secy p { font-size: 14px; font-weight: 500; line-height: 1.55; }
+.secy p + p { margin-top: 4px; }
+.secy.worry .bub { background: var(--pop-soft); }
+.secy.joy .bub { background: var(--sun); }
+.secy.hero-s .av { width: 92px; height: 92px; }
+@media (prefers-reduced-motion: no-preference) {
+  .secy.joy .av { animation: hop .5s ease-out 1; }
+  .secy.worry .av { animation: shake .4s ease-out 1; }
+  @keyframes hop { 0% { transform: translateY(0); } 40% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+}
+.herochar { display: block; height: 150px; width: auto; flex: none; }
+.herorow { display: flex; align-items: flex-end; gap: 8px; }
+.herorow .hero { flex: 1 1 auto; min-width: 0; }
+.runbar { height: 16px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); overflow: hidden; margin: 8px 0 6px; }
+.runbar i { display: block; height: 100%; background: var(--ink); }
+.runbar.hot i { background: var(--pop); }
+.cash .line { font-size: 14px; font-weight: 500; line-height: 1.5; }
+.cash .line b { font-weight: 900; }
+.cash.hot { background: var(--pop-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .cash.hot { animation: alarm 1.2s ease-in-out infinite; }
+  @keyframes alarm { 0%, 100% { box-shadow: 0 5px 0 var(--ink); } 50% { box-shadow: 0 5px 0 var(--pop), 0 0 0 4px var(--pop-soft); } }
+}
+.stances { display: grid; gap: 10px; }
+.stn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; border: 3px solid var(--ink); background: var(--paper); border-radius: 14px; padding: 10px 12px; min-height: 76px; cursor: pointer; width: 100%; }
+.stn[aria-pressed="true"] { background: var(--sun); box-shadow: 0 4px 0 var(--ink); transform: translateY(-2px); }
+.stn.bad { border-color: var(--pop); }
+.stn .l b { font-size: 20px; font-weight: 900; display: block; line-height: 1.3; }
+.stn .l small { display: block; line-height: 1.4; font-size: 12.5px; color: var(--mute); font-weight: 500; }
+.stn[aria-pressed="true"] .l small { color: var(--ink); }
+.stn .r { text-align: right; display: grid; min-width: 96px; }
+.stn .r small { font-size: 11.5px; color: var(--mute); line-height: 1.4; }
+.stn[aria-pressed="true"] .r small { color: var(--ink); }
+.stn .r b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stn .r em { font-style: normal; font-size: 12px; font-weight: 900; color: var(--pop); }
+.accb { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 3px solid var(--ink); background: var(--paper); border-radius: 14px; padding: 8px 14px; min-height: 52px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.accb b { font-weight: 900; font-size: 15px; display: block; }
+.accb small { display: block; line-height: 1.35; }
+.accb .chev { flex: none; font-size: 12px; font-weight: 900; }
+.accbody { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.res-num.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.res-num.three b { font-size: 19px; }
+.res-num.three > div { padding: 8px 8px; }
+.three small { line-height: 1.35; }
+.hot-ev { border-color: var(--pop); }
+.roul .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, 50px); gap: 8px; margin: 4px 0 12px; }
+.rcell { display: flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 14px; font-weight: 900; font-size: 14px; white-space: nowrap; background: var(--paper); transition: transform .06s; }
+.rcell.k-good { background: var(--sun-soft); }
+.rcell.k-bad { background: var(--pop-soft); }
+.rcell.k-quiz { background: var(--ink-soft); }
+.rcell.k-bet { background: var(--paper); color: var(--pop); border-color: var(--pop); }
+.rcell.on.k-quiz { background: var(--ink); color: var(--paper); }
+.rcell.on.k-bet { background: var(--pop); color: var(--paper); border-color: var(--ink); }
+.rcell.on.k-choice { background: var(--sun); }
+.rcell.mid { grid-column: 2 / 4; grid-row: 2; border: 0; background: transparent; font-size: 13px; color: var(--mute); text-align: center; line-height: 1.3; }
+.ev.quiz { background: var(--ink-soft); }
+.ev.bet { background: var(--sun-soft); }
+.ev.quiz .tag { background: var(--ink); color: var(--paper); }
+.ev.bet .tag { background: var(--pop); color: var(--paper); }
+.ev .sub { font-size: 12.5px; font-weight: 700; color: var(--mute); margin-top: 2px; }
+.explain { margin-top: 10px; padding: 10px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; font-size: 14px; }
+.explain b { display: block; font-size: 12px; color: var(--mute); margin-bottom: 2px; }
+.fxline { margin-top: 8px; font-size: 13.5px; font-weight: 900; }
+.rcell.on { transform: scale(1.08); box-shadow: 0 4px 0 var(--ink); position: relative; z-index: 1; }
+.rcell.on.k-good { background: var(--sun); }
+.rcell.on.k-bad { background: var(--pop); color: var(--paper); }
+
+.rcell.on.k-calm { background: var(--sun-soft); }
+.roul .btn { width: 100%; }
+.roul.spinning .btn { opacity: .5; }
+@media (prefers-reduced-motion: no-preference) {
+  .ev.bad { animation: shake .4s ease-out 1; }
+}
+.t36 .g { display: grid; grid-template-columns: repeat(36, minmax(0, 1fr)); gap: 2px; }
+.t36 .g i { height: 14px; border: 1.5px solid var(--line); border-radius: 3px; background: var(--paper); }
+.t36 .g i.win { background: var(--ink); border-color: var(--ink); }
+.t36 .g i.lose { background: var(--pop); border-color: var(--pop); }
+.t36 .g i.now { background: var(--sun); border: 2px solid var(--ink); transform: scaleY(1.5); }
+.t36 .yl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--mute); }
+.t36 .yl span { border-left: 2px solid var(--line); padding-left: 4px; }
+.hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hc { display: grid; gap: 0; justify-items: center; align-content: center; border: 3px solid var(--ink); background: var(--paper); border-radius: 12px; padding: 6px 4px; min-height: 80px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.hc .hn { font-size: 14px; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.hc .hx { font-size: 22px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.hc .hcst { font-size: 11px; color: var(--mute); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.hc[aria-pressed="true"] { background: var(--sun); transform: translateY(-3px); }
+.hc[aria-pressed="true"] .hcst { color: var(--ink); }
+.hc.empty { opacity: .35; border-style: dashed; box-shadow: none; cursor: not-allowed; }
+.recb { width: 100%; min-height: 48px; font-size: 15px; }
+.rec-why { font-size: 12.5px; font-weight: 700; color: var(--mute); margin: -8px 0 0; }
+.cash.compact .big { font-size: 38px; }
+.sec-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.sec-h h3 { font-size: 17px; font-weight: 900; white-space: nowrap; }
+.sec-h small { margin-left: auto; text-align: right; }
+.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.chip { border: 3px solid var(--ink); background: var(--paper); border-radius: 12px; font-weight: 900; font-size: 14px; padding: 8px 2px; min-height: 48px; cursor: pointer; line-height: 1.25; }
+.chip[aria-pressed="true"] { background: var(--sun); box-shadow: 0 3px 0 var(--ink); transform: translateY(-2px); }
+.detail { margin-top: 12px; padding: 12px; background: var(--ink-soft); border-radius: 14px; display: grid; gap: 10px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.opt { border: 2px solid var(--ink); background: var(--paper); border-radius: 10px; font-weight: 900; padding: 6px 8px; min-height: 44px; cursor: pointer; font-size: 14px; text-align: center; }
+.opt[aria-pressed="true"] { background: var(--sun); }
+.opt[disabled] { opacity: .4; cursor: not-allowed; }
+.opt small { display: block; font-weight: 500; line-height: 1.3; }
+.opt b { font-weight: 900; }
+.focus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.focus .opt { text-align: left; min-height: 62px; }
+.focus .opt:last-child { grid-column: 1 / -1; }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.seg .opt { min-height: 66px; padding: 6px 4px; }
+.invest-list { display: grid; gap: 8px; }
+.invest-list .opt { text-align: left; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.invest-list .opt span:first-child { min-width: 0; }
+.why { color: var(--pop); font-weight: 700; font-size: 13px; }
+.done { display: flex; gap: 10px; align-items: center; background: var(--ink-soft); border-radius: 14px; padding: 10px 12px; font-weight: 700; }
+.done .ck { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--paper); display: flex; align-items: center; justify-content: center; font-weight: 900; }
+.roi { font-size: 12.5px; font-weight: 700; }
+.roi.good { color: var(--ink); }
+.roi.bad { color: var(--pop); }
+
+.bud { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 10px 0; border-top: 2px dashed var(--line); }
+.bud:first-of-type { border-top: 0; padding-top: 0; }
+.bud b { font-size: 15px; font-weight: 900; }
+.bud small { display: block; line-height: 1.4; }
+.bud .roi { display: block; line-height: 1.45; margin-top: 2px; }
+.step { display: flex; align-items: center; gap: 6px; }
+.step button { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); font-size: 22px; font-weight: 900; cursor: pointer; line-height: 1; padding: 0; }
+.step button:active { background: var(--sun); }
+.step button[disabled] { opacity: .35; cursor: not-allowed; }
+.step output { min-width: 44px; text-align: center; font-weight: 900; font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.fun { display: grid; gap: 8px; }
+.fb { display: grid; grid-template-columns: 74px minmax(0, 1fr) 62px; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; }
+.fb .bar { height: 14px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); overflow: hidden; }
+.fb .bar i { display: block; height: 100%; background: var(--ink); }
+.fb.stuck .bar i { background: var(--pop); }
+.fb.stuck .v { color: var(--pop); }
+.fb .v { text-align: right; font-variant-numeric: tabular-nums; }
+.stuck-note { margin-top: 10px; font-size: 14px; font-weight: 700; }
+
+.tbl { display: grid; gap: 4px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.row > span:first-child { min-width: 0; }
+.row b { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.sub { padding-left: 14px; font-size: 13.5px; color: var(--mute); }
+.row.sub b { font-weight: 700; }
+.row.total { border-top: 3px solid var(--ink); padding-top: 6px; margin-top: 4px; font-size: 17px; }
+.row.total b { font-size: 20px; }
+.row.hl { background: var(--sun-soft); border-radius: 8px; padding: 2px 8px; margin-inline: -8px; }
+.alert { padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 14px; border: 2px solid var(--ink); background: var(--sun-soft); }
+.alert.red { background: var(--pop-soft); }
+
+.dock { position: sticky; bottom: 8px; z-index: 5; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dock .l { min-width: 0; }
+.dock .l b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; display: block; line-height: 1.2; }
+.dock .btn { flex: none; }
+
+.rep h2 { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+.rep .meta { font-size: 13px; color: var(--mute); font-weight: 700; margin-bottom: 8px; }
+.rep .cap { font-weight: 900; font-size: 14px; margin: 12px 0 4px; }
+.notes { display: grid; gap: 8px; margin-top: 12px; }
+.badge { display: inline-block; border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; font-weight: 900; font-size: 12px; background: var(--paper); }
+.badge.ok { background: var(--sun); }
+.badge.ng { background: var(--pop); color: var(--paper); }
+.review h3 { font-size: 18px; font-weight: 900; margin-bottom: 8px; }
+
+.hero { text-align: left; padding: 6px 0 0; }
+.hero h1 { font-size: 40px; font-weight: 900; line-height: 1.15; }
+.hero h1 em { font-style: normal; background: var(--sun); padding: 0 8px; border: 3px solid var(--ink); border-radius: 12px; display: inline-block; transform: rotate(-2deg); box-shadow: 0 4px 0 var(--ink); }
+.hero p { margin-top: 12px; font-weight: 500; }
+.inds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ind { text-align: left; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); padding: 12px; cursor: pointer; min-width: 0; display: grid; gap: 4px; align-content: start; }
+.ind[aria-pressed="true"] { background: var(--sun); box-shadow: 0 5px 0 var(--ink); transform: translateY(-3px); }
+.ind b { font-size: 19px; font-weight: 900; }
+.ind .tg { font-size: 12.5px; line-height: 1.45; }
+.ind .st { font-size: 12.5px; font-weight: 700; display: grid; gap: 0; }
+.ind .qk { font-size: 12px; line-height: 1.4; border-top: 2px dashed var(--ink); padding-top: 4px; margin-top: 2px; }
+.rules { padding-left: 1.2em; margin: 0; display: grid; gap: 4px; }
+.res-title { font-size: 34px; font-weight: 900; line-height: 1.2; }
+.res-title.bk { color: var(--pop); }
+.res-num { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.res-num > div { background: var(--ink-soft); border-radius: 14px; padding: 10px 12px; }
+.res-num b { display: block; font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.yrow { display: grid; gap: 2px; padding: 8px 0; border-top: 2px dashed var(--line); }
+.yrow:first-of-type { border-top: 0; padding-top: 0; }
+.yrow .t { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-weight: 900; }
+.yrow .s { font-size: 13px; color: var(--mute); font-weight: 700; }
+.chart-wrap { overflow-x: auto; }
+.chart-wrap svg { width: 100%; height: auto; min-width: 320px; display: block; }
+.cg-grid { stroke: var(--line); stroke-width: 1; }
+.cg-zero { stroke: var(--ink); stroke-width: 1.5; }
+.cg-bar { fill: var(--ink); }
+.cg-line { fill: none; stroke: var(--pop); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.cg-dot { fill: var(--sun); stroke: var(--ink); stroke-width: 2.5; }
+.cg-txt { fill: var(--mute); font-size: 10.5px; font-family: var(--font); font-weight: 700; }
+.share { width: 100%; min-height: 84px; font-family: var(--font); font-size: 13px; border: 2px solid var(--ink); border-radius: 12px; padding: 8px; color: var(--ink); background: var(--paper); resize: vertical; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; }
+.btns .btn { flex: 1 1 160px; }
+@media (max-width: 420px) {
+  .hero h1 { font-size: 34px; }
+  .cash .big { font-size: 40px; }
+  .chip { font-size: 13px; }
+}
+</style>
+
+<main class="wrap" id="app" aria-live="polite"></main>
+
+<script>
+/* 経営者人生ゲーム エンジン v2(UIなし・Node/ブラウザ両対応)
+   金額は「万円」。1ターン=1ヶ月、36ターン。ターン1=4月、ターン12=3月(決算)。
+   毎月の判断: 行動1つ / 社長の時間 / 価格 / 予算配分(営業・開発・教育)
+   年1回の判断: 期首の経営方針、決算後の利益の使い道 */
+(function (root) {
+  'use strict';
+
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var R = Math.round;
+  function mulberry(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  var C = {
+    startCash: 300, ownerPay: 20, taxRate: 0.25, maxStaff: 8,
+    decayS: 0.93, decayP: 0.95, decayE: 0.95,
+    gainS: 6.9, gainP: 4.9, gainE: 4.9, gainK: 14,
+    hireCostRate: 0.8, fireCostRate: 2.0,
+    insurancePremium: 4, insuranceMul: 0.4, reserveMul: 0.85,
+    loanTermMonths: 24, loanFee: 0.02,
+    investEquip: 150, investAd: 100, investDev: 200, investExpand: 400,
+    deprMonths: 24, marketGrowth: -0.006, wageUp: 0.05,
+    ownerBase: 0.5, unitRate: 0.5, ownerField: 1.0, horizon: 6, horizonCapex: 12
+  };
+
+  var INDUSTRIES = {
+    food: {
+      key: 'food', name: '飲食店', tag: '売上は安定。人件費と家賃が重い', star: 2,
+      gm: 0.62, base: 226, rent: 38, wage: 26, cap: 125, staff: 2,
+      arShare: 0.05, arDelay: 1, wS: 0.8, wP: 0.4, effS: 1.1, effP: 0.8, effE: 1.0, elastic: 1.9,
+      season: [1, 1, 1, 0.95, 0.95, 1, 1.05, 1.05, 1.25, 0.85, 0.85, 1.1],
+      deal: { title: '大型宴会の団体予約', text: '企業の幹事から団体予約の打診。受ければ2ヶ月は大忙し。ただし代金は請求書払いです。' },
+      quirk: '客単価は動かしにくい。口コミ(営業力)と現場の手が勝負'
+    },
+    it: {
+      key: 'it', name: 'IT・開発', tag: '立ち上がりが遅い。開発投資が効く', star: 3,
+      gm: 0.70, base: 178, rent: 22, wage: 46, cap: 150, staff: 1,
+      arShare: 0.4, arDelay: 2, wS: 0.5, wP: 1.1, effS: 0.8, effP: 1.3, effE: 1.0, elastic: 1.0,
+      season: [0.9, 1, 1, 1, 0.95, 1.05, 1, 1.05, 1, 1, 1.1, 1.3],
+      deal: { title: '大手企業の開発案件', text: '大手企業から開発案件の打診。受ければ2ヶ月は需要が急増。ただし検収後払いです。' },
+      quirk: '商品力が高いほど値上げが通る。開発の効果は遅れて出る'
+    },
+    retail: {
+      key: 'retail', name: '小売店', tag: '薄利多売。売上は大きいが利益は薄い', star: 2,
+      gm: 0.35, base: 362, rent: 46, wage: 24, cap: 230, staff: 2,
+      arShare: 0.1, arDelay: 1, wS: 0.7, wP: 0.4, effS: 1.2, effP: 0.8, effE: 0.8, elastic: 2.6,
+      season: [1, 1, 0.95, 1, 0.95, 0.95, 1, 1.1, 1.35, 0.9, 0.85, 1.05],
+      deal: { title: '法人のまとめ買い', text: '法人から大口のまとめ買いの打診。受ければ2ヶ月は売上増。ただし掛け売りです。' },
+      quirk: '価格に敏感。値上げは客数を大きく減らす'
+    },
+    consult: {
+      key: 'consult', name: 'コンサル', tag: '粗利は最高。ただし入金が遅い', star: 3,
+      gm: 0.80, base: 160, rent: 24, wage: 52, cap: 140, staff: 1,
+      arShare: 0.6, arDelay: 2, wS: 0.9, wP: 0.5, effS: 1.0, effP: 0.9, effE: 1.3, elastic: 0.8,
+      season: [0.8, 1, 1, 1, 0.9, 1, 1.05, 1.05, 1, 1, 1.1, 1.25],
+      deal: { title: '大手企業の長期プロジェクト', text: '大手企業から長期プロジェクトの打診。受ければ2ヶ月は需要が急増。ただし検収後払いです。' },
+      quirk: '値上げが通りやすい。教育(人の質)の効きが大きい'
+    }
+  };
+
+  var FOCUS = {
+    field: { name: '現場に入る', eff: '社長も現場で動き、さばける売上が増える' },
+    sales: { name: '営業に出る', eff: '営業力 +4' },
+    product: { name: '商品づくり', eff: '商品力 +3' },
+    org: { name: '組織・財務', eff: '教育力 +3、信用 +1.5' },
+    rest: { name: '休む', eff: '疲労 −2(他は疲労 +1)' }
+  };
+
+  var STRAT = {
+    expand: { name: '拡大路線', fx: '需要 +10%、経費 +3万円/月(12ヶ月)', apply: function (s) { addMod(s, 'demand', 1.10, 12); addMod(s, 'costAdd', 3, 12); } },
+    profit: { name: '利益重視', fx: '粗利率 +4pt、経費 −3万円/月、需要 −5%', apply: function (s) { addMod(s, 'gm', 0.04, 12); addMod(s, 'costAdd', -3, 12); addMod(s, 'demand', 0.95, 12); } },
+    fin: { name: '財務固め', fx: '信用 +8、金利 −1pt、悪いイベントの損害 −20%、需要 −2%', apply: function (s) { s.credit = clamp(s.credit + 8, 0, 100); addMod(s, 'rate', -0.01, 12); addMod(s, 'dmg', 0.8, 12); addMod(s, 'demand', 0.98, 12); } },
+    brand: { name: 'ブランド強化', fx: '商品力 +10、評判 +5、粗利率 −2pt(12ヶ月)', apply: function (s) { s.P = clamp(s.P + 10, 0, 100); s.rep = clamp(s.rep + 5, 0, 100); addMod(s, 'gm', -0.02, 12); } }
+  };
+
+  /* アクションカード(使える枚数に限りがある) */
+  var VAR = {
+    ad:  { flyer: { cost: 50,  S: 12, rep: 0, label: 'チラシ・SNS', desc: '営業力+12' }, web: { cost: 100, S: 25, rep: 4, label: 'Web広告', desc: '営業力+25・評判+4' }, big: { cost: 200, S: 40, rep: 8, label: '大型キャンペーン', desc: '営業力+40・評判+8' } },
+    dev: { small: { cost: 100, P: 14, rep: 0, label: '改良', desc: '商品力+14' }, std: { cost: 200, P: 30, rep: 0, label: '新商品', desc: '商品力+30' }, big: { cost: 350, P: 48, rep: 3, label: '看板商品', desc: '商品力+48・評判+3' } }
+  };
+  var CARDS = {
+    hire:      { name: '採用',       init: 2, yearly: 1, desc: '社員を採用する(勤務は翌月から)。' },
+    borrow:    { name: '借入',       init: 2, yearly: 1, desc: '銀行からお金を借りる。' },
+    ad:        { name: '広告',       init: 2, yearly: 1, desc: '営業力を一気に上げる。規模を選べる。' },
+    dev:       { name: '商品開発',   init: 1, yearly: 1, desc: '商品力を一気に上げる。規模を選べる。' },
+    equip:     { name: '設備投資',   init: 1, yearly: 1, desc: '生産性が恒久的に約+12%(最大3回)。' },
+    expand:    { name: '拠点拡張',   init: 0, yearly: 1, desc: '供給力+40%・需要+15%、家賃+25%(最大2回)。' },
+    outsource: { name: '外注',       init: 1, yearly: 1, desc: '3ヶ月間、供給力+30%。外注費が月20万円かかる。繁忙期の応急処置に。' },
+    factor:    { name: '売掛金現金化', init: 1, yearly: 0, desc: '売掛金を手数料8%で今すぐ現金に換える。資金繰りの切り札。' },
+    sale:      { name: 'セール',     init: 1, yearly: 1, desc: '今月だけ需要+40%、粗利率−6pt。客を呼び込み現金を作る。' },
+    refresh:   { name: 'リフレッシュ', init: 1, yearly: 1, desc: '社長の疲労を5下げる(10万円)。倒れる前に。' },
+    fire:      { name: '解雇',       init: 1, yearly: 0, desc: '社員を1人解雇。固定費が減る(評判−2)。' },
+    insure:    { name: '保険',       init: 1, yearly: 0, desc: '悪いイベントの損害を約6割カット(月4万円)。' }
+  };
+  var CARD_ORDER = ['hire', 'borrow', 'ad', 'dev', 'equip', 'expand', 'outsource', 'factor', 'sale', 'refresh', 'fire', 'insure'];
+  function initCards() { var o = {}; CARD_ORDER.forEach(function (k) { o[k] = CARDS[k].init; }); return o; }
+  function grantCards(s) {
+    if (s.month === 1) { s.grantLog = []; return s.grantLog; }
+    var log = [];
+    CARD_ORDER.forEach(function (k) { if (CARDS[k].yearly) { s.cards[k] += CARDS[k].yearly; log.push(CARDS[k].name + ' +' + CARDS[k].yearly); } });
+    s.grantLog = log; return log;
+  }
+  function cardKey(a) { return a.type === 'invest' ? a.kind : a.type; }
+  function hireCost(s, v) { var w = IND(s).wage; return v === 'pro' ? R(w * C.hireCostRate * 2) : v === 'temp' ? R(w * 0.3) : R(w * C.hireCostRate); }
+  function cardCount(s) { var n = 0; CARD_ORDER.forEach(function (k) { n += s.cards[k]; }); return n; }
+
+  function kpiInfo(s, key, y) {
+    var I = IND(s);
+    if (key === 'expand') {
+      var t = y === 1 ? R(I.base * 12 * 1.0) : R((s.prevRev || 0) * 1.15);
+      return { label: '年間売上 ' + t + '万円以上', ok: function (r) { return r.rev >= t; }, value: function (r) { return fmtv(r.rev) + '万円'; } };
+    }
+    if (key === 'profit') {
+      var p = [180, 240, 300][y - 1];
+      return { label: '年間の税引前利益 ' + p + '万円以上', ok: function (r) { return r.pretax >= p; }, value: function (r) { return fmtv(r.pretax) + '万円'; } };
+    }
+    if (key === 'fin') {
+      var c = [450, 600, 750][y - 1];
+      return { label: '決算後の現金 ' + c + '万円以上', ok: function (r) { return r.cashEnd >= c; }, value: function (r) { return fmtv(r.cashEnd) + '万円'; } };
+    }
+    var rp = [62, 66, 70][y - 1], pp = [55, 60, 65][y - 1];
+    return { label: '評判' + rp + '以上かつ商品力' + pp + '以上(ゲージ' + Math.round(rp / 20) + '・' + Math.round(pp / 20) + '目安)', ok: function (r) { return r.repEnd >= rp && r.pEnd >= pp; }, value: function (r) { return '評判' + R(r.repEnd) + ' / 商品力' + R(r.pEnd); } };
+  }
+  function fmtv(n) { return Math.round(n).toLocaleString('ja-JP'); }
+
+  /* ---------- 状態 ---------- */
+  function newGame(indKey, seed) {
+    var I = INDUSTRIES[indKey];
+    return {
+      ind: indKey, month: 1, cash: C.startCash, loan: 0, loanPay: 0,
+      staff: I.staff, rep: 50, credit: 40, S: 40, P: 40, E: 40, fatigue: 0,
+      qP: [2, 2], qE: [2],
+      equip: 0, expand: 0, insured: false, ar: [0, 0, 0, 0, 0, 0], mods: [],
+      rentMul: 1, wageMul: 1, rateShock: 0, extraFixed: 0, carryLoss: 0, yearPretax: 0, yearRev: 0, prevRev: 0,
+      depr: 0, bookValue: 0, income: 0, oneTime: 0, memo: { capex: 0, loanIn: 0, prepay: 0 },
+      cards: initCards(), grantLog: [], quiz: { n: 0, c: 0, p: 0 }, bet: { n: 0, w: 0 }, seen: {}, hiring: 0, hist: [], years: [], review: null, strat: null, achieved: 0,
+      sched: [], flags: {}, mile: null, event: null, _ev: null, lastEventId: '',
+      acted: false, actionText: '',
+      plan: { sales: 5, dev: 5, edu: 0, price: 0, focus: 'sales' },
+      over: false, bankrupt: false, bankruptReason: '', totalTax: 0, lastReport: null,
+      rand: mulberry(seed || 1)
+    };
+  }
+
+  function IND(s) { return INDUSTRIES[s.ind]; }
+  function calMonth(m) { return ((m + 2) % 12) + 1; }
+  function yearOf(m) { return Math.floor((m - 1) / 12) + 1; }
+  function modProd(s, key) { var p = 1; s.mods.forEach(function (m) { if (m.key === key) p *= m.v; }); return p; }
+  function modSum(s, key) { var p = 0; s.mods.forEach(function (m) { if (m.key === key) p += m.v; }); return p; }
+  function addMod(s, key, v, left, extra) { var m = { key: key, v: v, left: left }; if (extra) for (var k in extra) m[k] = extra[k]; s.mods.push(m); }
+  function prod(s) { return 0.85 + 0.3 * s.E / 100 + 0.12 * s.equip; }
+  function fxOf(s) { return s.fatigue >= 7 ? 0.5 : 1; }
+  function capacityOf(s, focus) {
+    var owner = focus === 'field' ? C.ownerBase + (C.ownerField - C.ownerBase) * fxOf(s) : C.ownerBase;
+    return IND(s).cap * (s.staff + owner) * prod(s) * (1 + 0.4 * s.expand) * modProd(s, 'cap');
+  }
+  function capacity(s) { return capacityOf(s, s.plan.focus); }
+  function rent(s) { return IND(s).rent * s.rentMul * (1 + 0.25 * s.expand); }
+  function wages(s) { return IND(s).wage * s.staff * s.wageMul; }
+  function misc(s) { return Math.max(0, 6 + 0.8 * s.staff + s.extraFixed + modSum(s, 'costAdd')); }
+  function premium(s) { return s.insured ? C.insurancePremium : 0; }
+  function rate(s) { return Math.max(0.005, 0.02 + (100 - s.credit) * 0.0006 + s.rateShock + modSum(s, 'rate')); }
+  function interest(s) { return s.loan * rate(s) / 12; }
+  function principal(s) { return Math.min(s.loanPay, s.loan); }
+  function limit(s) { return Math.max(0, 100 + s.credit * 5); }
+  function arTotal(s) { return s.ar.reduce(function (a, b) { return a + b; }, 0); }
+  function fixedMonthly(s) { return rent(s) + wages(s) + C.ownerPay + misc(s) + premium(s) + interest(s) + principal(s); }
+  function reserveOK(s) { return s.cash >= 3 * fixedMonthly(s); }
+  function gain(b, k) { return k * (1 - Math.exp(-b / C.gainK)); }
+
+  function demandOf(s, S, P, month) {
+    var I = IND(s);
+    var reach = Math.max(0.25, 1 + I.wS * (S - 40) / 50);
+    var conv = Math.max(0.4, 1 + I.wP * (P - 40) / 50);
+    var repMult = 0.75 + 0.5 * s.rep / 100;
+    var season = I.season[(calMonth(month) + 8) % 12];
+    var market = 1 + C.marketGrowth * (month - 1);
+    return { d: I.base * reach * conv * repMult * season * market * (1 + 0.15 * s.expand) * modProd(s, 'demand'), reach: reach, conv: conv };
+  }
+
+  function arParams(s) {
+    var I = IND(s);
+    var share = I.arShare;
+    var delay = I.arDelay + (s.credit < 30 ? 1 : 0) - (s.credit >= 75 && I.arDelay > 1 ? 1 : 0) + modSum(s, 'arDelayAdd');
+    s.mods.forEach(function (m) { if (m.key === 'arDeal') { share = Math.max(share, m.share); delay = Math.max(delay, m.delay); } });
+    return { share: share, delay: clamp(delay, 1, 4) };
+  }
+
+  /* 1か月分の経済計算(状態は変更しない) */
+  function econ(s, plan, noise) {
+    var I = IND(s), f = plan.focus, fx = fxOf(s), price = plan.price || 0;
+    var S = clamp(s.S * C.decayS + gain(plan.sales, C.gainS) * I.effS + (f === 'sales' ? 4 * fx : 0) + (price < 0 ? 2 : 0), 0, 100);
+    var gP = gain(plan.dev, C.gainP) * I.effP;
+    var P = clamp(s.P * C.decayP + s.qP[0] + (f === 'product' ? 3 * fx : 0), 0, 100);
+    var gE = gain(plan.edu, C.gainE) * I.effE;
+    var E = clamp(s.E * C.decayE + s.qE[0] + (f === 'org' ? 3 * fx : 0), 0, 100);
+    var uMult = Math.max(0.3, 1 - I.elastic * 0.10 * price);
+    var dm = demandOf(s, S, P, s.month);
+    var demand = dm.d * uMult * noise;
+    var cap = capacityOf(s, f);
+    var units = Math.min(demand, cap);
+    var rev = units * (1 + 0.10 * price);
+    var gmEff = clamp(I.gm + modSum(s, 'gm'), 0.05, 0.95);
+    var cogs = units * (1 - gmEff);
+    var budget = plan.sales + plan.dev + plan.edu;
+    var rentV = rent(s), wagesV = wages(s), miscV = misc(s), premV = premium(s), depr = s.depr;
+    var gp = rev - cogs;
+    var op = gp - rentV - wagesV - C.ownerPay - miscV - premV - budget - depr;
+    return {
+      S: S, P: P, E: E, gP: gP, gE: gE, demand: demand, cap: cap, units: units, lost: Math.max(0, demand - cap),
+      rev: rev, gmEff: gmEff, cogs: cogs, gp: gp, rent: rentV, wages: wagesV, owner: C.ownerPay, misc: miscV,
+      premium: premV, budget: budget, depr: depr, op: op, cashOp: op + depr, reach: dm.reach, conv: dm.conv, price: price
+    };
+  }
+
+  function rateRep(s, e, plan) {
+    var d = (e.P - 40) * 0.02 + (e.E - 40) * 0.01;
+    var lr = e.demand > 0 ? e.lost / e.demand : 0;
+    if (lr > 0.15) d -= 1.5;
+    if (plan.price > 0) { d -= Math.max(0, 50 - e.P) / 50 * 1.2; if (e.P >= 60) d += 0.25; }
+    if (plan.price < 0) d -= 0.3;
+    return d;
+  }
+
+  /* 予測・見込み */
+  function forecast(s, plan) {
+    var e = econ(s, plan, 1);
+    return { demand: e.demand, capacity: e.cap, revenue: e.rev, units: e.units, reach: e.reach, conv: e.conv, gp: e.gp, S: e.S, P: e.P };
+  }
+
+  function lite(s) {
+    var t = {};
+    for (var k in s) t[k] = s[k];
+    t.qP = s.qP.slice(); t.qE = s.qE.slice();
+    t.mods = s.mods.map(function (m) { return Object.assign({}, m); });
+    return t;
+  }
+  function project(s, plan, n, over) {
+    var t = lite(s);
+    if (over) for (var k in over) t[k] = over[k];
+    n = Math.max(1, Math.min(n, 37 - s.month));
+    var sum = 0, rev = 0;
+    for (var i = 0; i < n; i++) {
+      var e = econ(t, plan, 1);
+      sum += e.cashOp; rev += e.rev;
+      t.S = e.S; t.P = e.P; t.E = e.E;
+      t.qP.shift(); t.qP.push(e.gP); t.qE.shift(); t.qE.push(e.gE);
+      t.fatigue = plan.focus === 'rest' ? Math.max(0, t.fatigue - 2) : Math.min(10, t.fatigue + 1);
+      t.rep = clamp(t.rep + rateRep(t, e, plan), 0, 100);
+      t.mods.forEach(function (m) { m.left -= 1; });
+      t.mods = t.mods.filter(function (m) { return m.left > 0; });
+      t.month += 1;
+    }
+    return { cashOp: sum, rev: rev, n: n };
+  }
+
+  /* 予算を5万円増減したときの損益への影響(6ヶ月累計・費用込み) */
+  function roi(s, plan) {
+    var base = project(s, plan, C.horizon).cashOp, out = {};
+    ['sales', 'dev', 'edu'].forEach(function (k) {
+      var up = null, dn = null;
+      if (plan[k] < 50) { var p = Object.assign({}, plan); p[k] += 5; up = project(s, p, C.horizon).cashOp - base; }
+      if (plan[k] > 0) { var q = Object.assign({}, plan); q[k] -= 5; dn = project(s, q, C.horizon).cashOp - base; }
+      out[k] = { up: up, down: dn };
+    });
+    out.n = Math.max(1, Math.min(C.horizon, 37 - s.month));
+    return out;
+  }
+
+  /* 行動ごとの回収見込み(期待値) */
+  function actionRoi(s, plan, a) {
+    var I = IND(s), n, base, alt, cost = 0, over = null, delay = 0;
+    function mm(list) { return s.mods.map(function (m) { return Object.assign({}, m); }).concat(list); }
+    if (a.type === 'hire') {
+      var hv = a.v || 'std'; cost = hireCost(s, hv);
+      if (hv === 'temp') { var mult = 1 + I.cap * prod(s) * 0.8 / Math.max(1, capacity(s)); over = { mods: mm([{ key: 'cap', v: mult, left: 3 }, { key: 'costAdd', v: R(I.wage * 0.7), left: 3 }]) }; n = 3; }
+      else { over = { staff: s.staff + 1 }; if (hv === 'pro') over.E = clamp(s.E + 4, 0, 100); n = C.horizonCapex; delay = 1; }
+    }
+    else if (a.type === 'invest' && a.kind === 'equip') { over = { equip: s.equip + 1 }; cost = C.investEquip; n = C.horizonCapex; }
+    else if (a.type === 'invest' && a.kind === 'expand') { over = { expand: s.expand + 1 }; cost = C.investExpand; n = C.horizonCapex; }
+    else if (a.type === 'invest' && a.kind === 'ad') { var av = VAR.ad[a.v || 'web']; over = { S: clamp(s.S + av.S, 0, 100), rep: clamp(s.rep + av.rep, 0, 100) }; cost = av.cost; n = C.horizon; }
+    else if (a.type === 'invest' && a.kind === 'dev') { var dv = VAR.dev[a.v || 'std']; over = { P: clamp(s.P + dv.P, 0, 100), rep: clamp(s.rep + dv.rep, 0, 100) }; cost = dv.cost; n = C.horizon; }
+    else if (a.type === 'outsource') { over = { mods: mm([{ key: 'cap', v: 1.3, left: 3 }, { key: 'costAdd', v: 20, left: 3 }]) }; n = 3; }
+    else if (a.type === 'sale') { over = { mods: mm([{ key: 'demand', v: 1.4, left: 1 }, { key: 'gm', v: -0.06, left: 1 }]) }; n = 2; }
+    else return null;
+    base = project(s, plan, n); alt = project(s, plan, n, over);
+    var d = alt.cashOp - base.cashOp;
+    if (delay) d *= Math.max(0, (base.n - delay)) / Math.max(1, base.n);
+    return { delta: d, cost: cost, net: d - cost, n: base.n };
+  }
+
+  function preview(s, plan) {
+    var budget = plan.sales + plan.dev + plan.edu;
+    var out = {
+      wages: wages(s), rent: rent(s), owner: C.ownerPay, misc: misc(s), premium: premium(s),
+      budget: budget, interest: interest(s), principal: principal(s), arIn: s.ar[0]
+    };
+    out.fixed = out.wages + out.rent + out.owner + out.misc + out.premium + out.budget + out.interest + out.principal;
+    var e = econ(s, plan, 1);
+    out.forecast = { demand: e.demand, capacity: e.cap, revenue: e.rev, units: e.units, reach: e.reach, conv: e.conv };
+    var ap = arParams(s);
+    out.share = ap.share; out.delay = ap.delay; out.gmEff = e.gmEff; out.cogs = e.cogs;
+    out.estPretax = e.gp - out.rent - out.wages - out.owner - out.misc - out.premium - out.budget - s.depr - out.interest + s.income - s.oneTime;
+    var fiscal = (s.month % 12 === 0);
+    out.estTax = fiscal ? Math.max(0, s.yearPretax + out.estPretax - s.carryLoss) * C.taxRate : 0;
+    out.estEnd = s.cash + e.rev * (1 - ap.share) + s.ar[0] - e.cogs - out.fixed - out.estTax;
+    out.fiscal = fiscal;
+    out.taxSoFar = Math.max(0, (s.yearPretax - s.carryLoss)) * C.taxRate;
+    out.yearPretax = s.yearPretax;
+    out.monthsToFiscal = (12 - (s.month % 12)) % 12;
+    return out;
+  }
+
+  /* ---------- 金の動き ---------- */
+  function expense(s, amt) { s.cash -= amt; s.oneTime += amt; }
+  function earn(s, amt) { s.cash += amt; s.income += amt; }
+  function loss(s, amt, insurable) {
+    var a = amt * (insurable && s.insured ? C.insuranceMul : 1) * (reserveOK(s) ? C.reserveMul : 1) * modProd(s, 'dmg');
+    a = R(a); expense(s, a); return a;
+  }
+  function pct(v) { return (v >= 1 ? '+' : '') + R((v - 1) * 100) + '%'; }
+  function rnd(s, a, b, step) { step = step || 10; return R((a + s.rand() * (b - a)) / step) * step; }
+  function hasAR(s, n) { return arTotal(s) > n; }
+  function later(s, n, id) { if (s.month + n <= 36) s.sched.push({ month: s.month + n, id: id }); }
+  function borrow(s, amt, fee) { s.cash += amt - fee; s.oneTime += fee; s.memo.loanIn += amt; s.loan += amt; s.loanPay += amt / C.loanTermMonths; }
+  function hardCost(s, c) { return s.cash < c; }
+
+  /* ---------- イベント ---------- */
+  function ch(label, hint, tag, run, o) { var c = { label: label, hint: hint, tag: tag, run: run }; if (o) for (var k in o) c[k] = o[k]; return c; }
+  var NOTHING = function () { return '何も起きませんでした'; };
+
+  var EVENTS = [
+    /* 良い */
+    { id: 'media', kind: 'good', w: 8, build: function (s) { return { title: 'メディア掲載', text: '地元の情報サイトで特集されました。問い合わせが増えそうです。', run: function (s) { s.rep = clamp(s.rep + 8, 0, 100); addMod(s, 'demand', 1.25, 2); return '評判 +8 / 2ヶ月間 需要 +25%'; } }; } },
+    { id: 'referral', kind: 'good', w: 8, build: function (s) { return { title: 'お客様の紹介', text: '常連さんが取引先を紹介してくれました。', run: function (s) { s.S = clamp(s.S + 10, 0, 100); addMod(s, 'demand', 1.2, 1); return '営業力 +10 / 今月 需要 +20%'; } }; } },
+    { id: 'repeat', kind: 'good', w: 6, build: function (s) { return { title: 'リピート注文', text: '既存のお客様から追加の注文が入りました。', run: function (s) { addMod(s, 'demand', 1.3, 1); return '今月 需要 +30%'; } }; } },
+    { id: 'grant', kind: 'good', w: 3, build: function (s) { var a = rnd(s, 60, 120); return { title: '補助金に採択', text: '以前に出した補助金の案内が通りました。', run: function (s) { earn(s, a); return '口座に +' + a + '万円(利益として課税対象)'; } }; } },
+    { id: 'award', kind: 'good', w: 3, build: function (s) { return { title: '業界アワード受賞', text: '業界の表彰で名前が挙がりました。', run: function (s) { s.rep = clamp(s.rep + 10, 0, 100); s.credit = clamp(s.credit + 5, 0, 100); return '評判 +10 / 信用 +5'; } }; } },
+    { id: 'infl', kind: 'good', w: 5, ind: ['food'], build: function (s) { return { title: '人気インフルエンサーが来店', text: '投稿がバズって行列ができています。', run: function (s) { s.rep = clamp(s.rep + 6, 0, 100); addMod(s, 'demand', 1.4, 1); return '評判 +6 / 今月 需要 +40%'; } }; } },
+    { id: 'itadd', kind: 'good', w: 5, ind: ['it'], build: function (s) { return { title: '受託案件の追加', text: '既存クライアントから追加開発の依頼がきました。', run: function (s) { addMod(s, 'demand', 1.3, 2); return '2ヶ月間 需要 +30%'; } }; } },
+    { id: 'sale', kind: 'good', w: 5, ind: ['retail'], build: function (s) { return { title: 'セール大成功', text: '週末セールに行列ができました。ただし値引きで粗利は薄くなります。', run: function (s) { addMod(s, 'demand', 1.5, 1); addMod(s, 'gm', -0.05, 1); return '今月 需要 +50% / 粗利率 −5pt'; } }; } },
+    { id: 'renew', kind: 'good', w: 5, ind: ['consult'], build: function (s) { return { title: '顧問契約の更新・増額', text: '顧問先が契約を更新し、金額も増やしてくれました。', run: function (s) { addMod(s, 'demand', 1.2, 3); return '3ヶ月間 需要 +20%'; } }; } },
+
+    /* 悪い */
+    { id: 'quit', kind: 'bad', w: 9, cond: function (s) { return s.staff >= 1; }, build: function (s) { return { title: '主力社員が退職', text: '「もっと成長できる環境に行きたい」と退職届が出ました。', run: function (s) { s.staff -= 1; return '社員 −1(供給力が下がります。採用が必要です)'; } }; } },
+    { id: 'latepay', kind: 'bad', w: 7, cond: function (s) { return hasAR(s, 30); }, build: function (s) { return { title: '取引先の支払い遅延', text: '取引先から「支払いを1ヶ月待ってほしい」と連絡がありました。', run: function (s) { s.ar.unshift(0); s.ar.pop(); return '売掛金の入金がすべて1ヶ月遅れ'; } }; } },
+    { id: 'broke', kind: 'bad', w: 7, build: function (s) { var a = rnd(s, 40, 90, 5); return { title: '設備が故障', text: '主要な設備が突然止まりました。', run: function (s) { var x = loss(s, a, true); return '修理費 −' + x + '万円' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'rumor', kind: 'bad', w: 5, build: function (s) { return { title: '風評被害', text: 'SNSで事実と違う噂が広まっています。', run: function (s) { var d = s.insured ? 6 : 10; s.rep = clamp(s.rep - d, 0, 100); addMod(s, 'demand', 0.8, 2); return '評判 −' + d + ' / 2ヶ月間 需要 −20%' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'baddebt', kind: 'bad', w: 3, cond: function (s) { return hasAR(s, 60); }, build: function (s) { return { title: '取引先が倒産', text: '売掛先の会社が倒産しました。', run: function (s) { var k = arTotal(s), t = k * 0.3 * (s.insured ? C.insuranceMul : 1); var f = 1 - t / k; s.ar = s.ar.map(function (v) { return v * f; }); return '売掛金が回収不能 −' + R(t) + '万円' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'rival', kind: 'bad', w: 7, build: function (s) { var v = s.S >= 60 ? 0.93 : 0.85; return { title: '競合が近所に進出', text: '強そうなライバルが近くに現れました。', run: function (s) { addMod(s, 'demand', v, 3); return '3ヶ月間 需要 ' + pct(v) + (s.S >= 60 ? '(営業力が高く影響は小さい)' : ''); } }; } },
+    { id: 'repair', kind: 'bad', w: 6, build: function (s) { var a = rnd(s, 20, 50, 5); return { title: '突発の出費', text: '契約更新や修繕で、想定外の請求が届きました。', run: function (s) { var x = loss(s, a, false); return '出費 −' + x + '万円'; } }; } },
+    { id: 'disaster', kind: 'bad', w: 2, build: function (s) { return { title: '台風・停電', text: '営業を止めざるをえない日が続きました。', run: function (s) { addMod(s, 'cap', 0.6, 1); var x = loss(s, 30, true); return '今月の供給力 −40% / 復旧費 −' + x + '万円' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'lawsuit', kind: 'bad', w: 3, cond: function (s) { return s.staff >= 1; }, build: function (s) { var a = rnd(s, 30, 80, 5); return { title: '従業員トラブル', text: '労務トラブルの対応で弁護士に相談しました。', run: function (s) { var x = loss(s, a, true); s.rep = clamp(s.rep - 3, 0, 100); return '対応費 −' + x + '万円 / 評判 −3' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'rate', kind: 'bad', w: 3, cond: function (s) { return s.loan > 0; }, build: function (s) { return { title: '金利上昇', text: '日銀の利上げで、借入の金利が上がりました。', run: function (s) { s.rateShock += 0.01; return '借入金利 +1pt(以降ずっと)'; } }; } },
+    { id: 'rentup', kind: 'bad', w: 2, build: function (s) { return { title: '家賃の改定', text: 'オーナーから賃料の値上げ通知が届きました。', run: function (s) { s.rentMul *= 1.1; return '家賃 +10%(以降ずっと)'; } }; } },
+    { id: 'churn', kind: 'bad', w: 4, build: function (s) { return { title: '大口顧客が離れた', text: '長く付き合っていたお客様が他社に切り替えました。', run: function (s) { s.S = clamp(s.S - 12, 0, 100); addMod(s, 'demand', 0.85, 2); return '営業力 −12 / 2ヶ月間 需要 −15%'; } }; } },
+    { id: 'poison', kind: 'bad', w: 4, ind: ['food'], build: function (s) { return { title: '食中毒の噂', text: '「あの店で食中毒が出た」という噂がSNSで拡散しています。', run: function (s) { var d = s.insured ? 7 : 12; s.rep = clamp(s.rep - d, 0, 100); addMod(s, 'demand', 0.7, 2); return '評判 −' + d + ' / 2ヶ月間 需要 −30%' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'outage', kind: 'bad', w: 4, ind: ['it'], build: function (s) { return { title: 'システム障害', text: '納品したシステムで障害が発生しました。', run: function (s) { var x = loss(s, 60, true); s.rep = clamp(s.rep - 6, 0, 100); return '対応費 −' + x + '万円 / 評判 −6' + (s.insured ? '(保険で軽減)' : ''); } }; } },
+    { id: 'deadstock', kind: 'bad', w: 5, ind: ['retail'], build: function (s) { var a = rnd(s, 50, 100, 5); return { title: '不良在庫が発覚', text: '売れ残った在庫を処分することになりました。', run: function (s) { var x = loss(s, a, false); return '在庫処分損 −' + x + '万円'; } }; } },
+    { id: 'leave', kind: 'bad', w: 4, ind: ['consult'], cond: function (s) { return s.staff >= 1; }, build: function (s) { return { title: '担当者の独立', text: '担当者が独立し、顧客の一部が流れていきました。', run: function (s) { addMod(s, 'demand', 0.8, 3); return '3ヶ月間 需要 −20%'; } }; } },
+
+    /* 決断 */
+    { id: 'deal', kind: 'choice', w: 7, build: function (s) {
+      var d = IND(s).deal, f = forecast(s, s.plan), rv = Math.min(f.demand * 1.5, f.capacity);
+      var need = Math.max(100, Math.round((rv * (1 - IND(s).gm) + fixedMonthly(s) + 10 - rv * 0.3) * 2 / 50) * 50);
+      return { title: d.title, text: d.text, choices: [
+        ch('そのまま受ける', '2ヶ月 需要+50%。売上の7割は2ヶ月後入金。手元に' + need + '万円以上ほしい', 'accept', function (s) { addMod(s, 'demand', 1.5, 2); addMod(s, 'arDeal', 1, 2, { share: 0.7, delay: 2 }); later(s, 4, 'dealFollow'); return '2ヶ月間 需要 +50%、売上の7割は2ヶ月後に入金'; }, { need: need }),
+        ch('入金を早める交渉をする', '2ヶ月 需要+30%。売上の半分は1ヶ月後入金。規模は小さいが資金繰りは楽', 'accept', function (s) { addMod(s, 'demand', 1.3, 2); addMod(s, 'arDeal', 1, 2, { share: 0.5, delay: 1 }); later(s, 4, 'dealFollow'); return '2ヶ月間 需要 +30%、売上の半分は1ヶ月後に入金'; }, { need: Math.round(need * 0.5 / 50) * 50 }),
+        ch('断る', '今まで通り', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'bank', kind: 'choice', w: 5, cond: function (s) { return s.credit >= 35 && limit(s) - s.loan >= 100; }, build: function (s) {
+      return { title: '銀行から融資の提案', text: '取引銀行の担当者が来社。手数料なしで200万円を貸してくれるそうです(24回返済)。', choices: [
+        ch('200万円借りる', '口座+200万円。毎月の返済と利息が増える', 'accept', function (s) { s.cash += 200; s.loan += 200; s.loanPay += 200 / C.loanTermMonths; s.memo.loanIn += 200; return '口座 +200万円 / 借入 +200万円'; }),
+        ch('断る', '', 'decline', function () { return '借りませんでした'; })
+      ] }; } },
+    { id: 'adoffer', kind: 'choice', w: 4, cond: function (s) { return s.cash >= 100; }, build: function (s) {
+      return { title: '広告営業', text: '広告代理店が来社。100万円で目立つ広告枠を出せるそうです。', choices: [
+        ch('100万円出す', '営業力+22、評判+3', 'accept', function (s) { expense(s, 100); s.S = clamp(s.S + 22, 0, 100); s.rep = clamp(s.rep + 3, 0, 100); return '−100万円 / 営業力 +22 / 評判 +3'; }, { need: 100, hard: true }),
+        ch('断る', '', 'decline', function () { return '断りました'; })
+      ] }; } },
+    { id: 'discount', kind: 'choice', w: 5, build: function (s) {
+      return { title: '値引き要請', text: '大口のお客様が「値引きしてくれるなら、定期的に取引する」と言っています。', choices: [
+        ch('20%値引きで受ける', '3ヶ月 需要+30%、粗利率−8pt', 'accept', function (s) { addMod(s, 'demand', 1.3, 3); addMod(s, 'gm', -0.08, 3); return '3ヶ月間 需要 +30% / 粗利率 −8pt'; }),
+        ch('10%で折衷する', '3ヶ月 需要+15%、粗利率−4pt', 'accept', function (s) { addMod(s, 'demand', 1.15, 3); addMod(s, 'gm', -0.04, 3); return '3ヶ月間 需要 +15% / 粗利率 −4pt'; }),
+        ch('断る', '', 'decline', function () { return '断りました'; })
+      ] }; } },
+    { id: 'talent', kind: 'choice', w: 5, cond: function (s) { return s.staff < C.maxStaff && s.cash >= IND(s).wage * 0.5; }, build: function (s) {
+      var c = R(IND(s).wage * C.hireCostRate * 0.5);
+      return { title: '優秀な人材が応募', text: '経験者から応募がありました。今なら採用費が半額です。', choices: [
+        ch('採用する', '社員+1、採用費' + c + '万円、教育力+8。3ヶ月後に戦力になるかは教育しだい', 'accept', function (s) { expense(s, c); s.staff += 1; s.E = clamp(s.E + 8, 0, 100); later(s, 3, 'talentGrow'); return '社員 +1 / 採用費 −' + c + '万円 / 教育力 +8'; }, { need: c, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'collab', kind: 'choice', w: 3, cond: function (s) { return s.cash >= 30; }, build: function (s) {
+      return { title: '異業種コラボの提案', text: '別業種の経営者から共同企画の提案。参加費は30万円です。', choices: [
+        ch('参加する', '営業力+10、商品力+10、評判+4', 'accept', function (s) { expense(s, 30); s.S = clamp(s.S + 10, 0, 100); s.P = clamp(s.P + 10, 0, 100); s.rep = clamp(s.rep + 4, 0, 100); return '−30万円 / 営業力 +10 / 商品力 +10 / 評判 +4'; }, { need: 30, hard: true }),
+        ch('断る', '', 'decline', function () { return '断りました'; })
+      ] }; } },
+    { id: 'costup', kind: 'choice', w: 5, build: function (s) {
+      return { title: '仕入れ値が高騰', text: '原価が上がりました。価格に転嫁するか、利益で吸収するかを決めます。', choices: [
+        ch('値上げする', '3ヶ月 需要−5%、評判−3', 'accept', function (s) { addMod(s, 'demand', 0.95, 3); s.rep = clamp(s.rep - 3, 0, 100); return '3ヶ月間 需要 −5% / 評判 −3'; }),
+        ch('利益で吸収', '3ヶ月 粗利率−6pt', 'decline', function (s) { addMod(s, 'gm', -0.06, 3); return '3ヶ月間 粗利率 −6pt'; })
+      ] }; } },
+    { id: 'raise', kind: 'choice', w: 5, cond: function (s) { return s.staff >= 1; }, build: function (s) {
+      var b = R(IND(s).wage * s.wageMul * 0.8);
+      return { title: '主力社員が昇給を要求', text: '「責任も増えたので、待遇を見直してほしい」と相談されました。', choices: [
+        ch('昇給に応じる', '人件費+4%(ずっと)、教育力+6、1年間は退職が出にくい', 'accept', function (s) { s.wageMul *= 1.04; s.E = clamp(s.E + 6, 0, 100); addMod(s, 'quitGuard', 0.5, 12); return '人件費 +4%(以降ずっと) / 教育力 +6'; }),
+        ch('賞与で報いる', '今月だけ' + b + '万円。教育力+3', 'accept', function (s) { expense(s, b); s.E = clamp(s.E + 3, 0, 100); return '賞与 −' + b + '万円 / 教育力 +3'; }, { need: b, hard: true }),
+        ch('断る', '費用はかからないが、辞めるリスクが上がる', 'decline', function (s) { later(s, 2, 'raiseQuit'); return '断りました(2ヶ月後に影響が出るかもしれません)'; })
+      ] }; } },
+    { id: 'takeover', kind: 'choice', w: 3, cond: function (s) { return s.cash >= 100 && s.month < 30; }, build: function (s) {
+      return { title: '同業者が店じまい', text: '近くの同業者が廃業する。顧客を引き継ぐ話が来ました。', choices: [
+        ch('全面的に引き継ぐ', '250万円。営業力+15、6ヶ月 需要+20%', 'accept', function (s) { expense(s, 250); s.S = clamp(s.S + 15, 0, 100); addMod(s, 'demand', 1.2, 6); return '−250万円 / 営業力 +15 / 6ヶ月間 需要 +20%'; }, { need: 250, hard: true }),
+        ch('一部だけ引き継ぐ', '100万円。営業力+8、4ヶ月 需要+10%', 'accept', function (s) { expense(s, 100); s.S = clamp(s.S + 8, 0, 100); addMod(s, 'demand', 1.1, 4); return '−100万円 / 営業力 +8 / 4ヶ月間 需要 +10%'; }, { need: 100, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'newbiz', kind: 'choice', w: 4, cond: function (s) { return s.cash >= 40 && s.month < 30; }, build: function (s) {
+      return { title: '新規事業のアイデア', text: '社員から新サービスの提案が出ました。やるか、やらないか。', choices: [
+        ch('本格参入する', '150万円。商品力+20、6ヶ月 需要+12%。立ち上げで3ヶ月 粗利率−3pt', 'accept', function (s) { expense(s, 150); s.P = clamp(s.P + 20, 0, 100); addMod(s, 'demand', 1.12, 6); addMod(s, 'gm', -0.03, 3); return '−150万円 / 商品力 +20 / 6ヶ月間 需要 +12%'; }, { need: 150, hard: true }),
+        ch('小さく試す', '40万円。商品力+8', 'accept', function (s) { expense(s, 40); s.P = clamp(s.P + 8, 0, 100); return '−40万円 / 商品力 +8'; }, { need: 40, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'extend', kind: 'choice', w: 4, cond: function (s) { return hasAR(s, 40); }, build: function (s) {
+      var ar = arTotal(s), fee = R(ar * 0.08);
+      return { title: '取引先が支払い延長を要請', text: '主要取引先が「今後、支払いサイトを1ヶ月延ばしたい」と言ってきました。', choices: [
+        ch('受け入れる', '6ヶ月 需要+10%。ただし入金が1ヶ月遅くなる', 'accept', function (s) { addMod(s, 'demand', 1.1, 6); addMod(s, 'arDelayAdd', 1, 6); return '6ヶ月間 需要 +10% / 入金が1ヶ月遅れに'; }),
+        ch('断る', '3ヶ月 需要−8%(取引が減る)', 'decline', function (s) { addMod(s, 'demand', 0.92, 3); return '3ヶ月間 需要 −8%'; }),
+        ch('売掛金を現金化する', '手数料' + fee + '万円(売掛金の8%)で、いま全額を口座に入れる', 'accept', function (s) { var a = arTotal(s), f = R(a * 0.08); s.cash += a - f; s.oneTime += f; s.ar = [0, 0, 0, 0, 0, 0]; return '売掛金' + R(a) + '万円を現金化(手数料 −' + f + '万円)'; })
+      ] }; } },
+    { id: 'claim', kind: 'choice', w: 4, build: function (s) {
+      return { title: 'お客様からクレーム', text: '納品物(サービス)に不満があるとお客様から連絡が来ました。', choices: [
+        ch('返金して誠実に対応', '40万円。評判+2', 'accept', function (s) { expense(s, 40); s.rep = clamp(s.rep + 2, 0, 100); return '−40万円 / 評判 +2'; }, { need: 40, hard: true }),
+        ch('謝罪だけで済ませる', '評判−3', 'decline', function (s) { s.rep = clamp(s.rep - 3, 0, 100); return '評判 −3'; }),
+        ch('こちらは悪くないと主張', '評判−8、2ヶ月 需要−10%', 'decline', function (s) { s.rep = clamp(s.rep - 8, 0, 100); addMod(s, 'demand', 0.9, 2); return '評判 −8 / 2ヶ月間 需要 −10%'; })
+      ] }; } },
+    { id: 'rivalcut', kind: 'choice', w: 4, build: function (s) {
+      return { title: 'ライバルが値下げ攻勢', text: '競合が大幅な値下げ広告を出しています。どう動きますか。', choices: [
+        ch('値下げで追随する', '3ヶ月 粗利率−4pt。需要は守る', 'accept', function (s) { addMod(s, 'gm', -0.04, 3); return '3ヶ月間 粗利率 −4pt'; }),
+        ch('品質で勝負する', '40万円。商品力+8、3ヶ月 需要−10%', 'accept', function (s) { expense(s, 40); s.P = clamp(s.P + 8, 0, 100); addMod(s, 'demand', 0.9, 3); return '−40万円 / 商品力 +8 / 3ヶ月間 需要 −10%'; }, { need: 40, hard: true }),
+        ch('静観する', '3ヶ月 需要−20%', 'decline', function (s) { addMod(s, 'demand', 0.8, 3); return '3ヶ月間 需要 −20%'; })
+      ] }; } },
+    { id: 'subsidy', kind: 'choice', w: 3, cond: function (s) { return s.cash >= 20 && s.month < 32; }, build: function (s) {
+      return { title: '補助金の公募', text: '国の補助金の公募が始まりました。申請には書類づくりの外注費20万円がかかります。', choices: [
+        ch('申請する', '20万円。3ヶ月後に結果。採択されれば約120万円(確率は五分五分)', 'accept', function (s) { expense(s, 20); later(s, 3, 'grantResult'); return '−20万円(3ヶ月後に結果が出ます)'; }, { need: 20, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'expo', kind: 'choice', w: 3, cond: function (s) { return s.cash >= 80 && s.month < 32; }, build: function (s) {
+      return { title: '展示会への出展', text: '業界最大の展示会から出展の案内が届きました。出展費は80万円です。', choices: [
+        ch('出展する', '80万円。営業力+15、評判+2。2ヶ月後に大口商談につながるかも', 'accept', function (s) { expense(s, 80); s.S = clamp(s.S + 15, 0, 100); s.rep = clamp(s.rep + 2, 0, 100); later(s, 2, 'exhibitResult'); return '−80万円 / 営業力 +15 / 評判 +2'; }, { need: 80, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'investor', kind: 'choice', w: 3, cond: function (s) { return s.month >= 3 && s.month < 30 && !s.flags.investor; }, build: function (s) {
+      return { title: '知人から出資の申し出', text: '「事業に出資したい」と知人が言ってくれました。その代わり、毎月の支払い(配当)が発生します。', choices: [
+        ch('300万円を受ける', '口座+300万円。以後、毎月6万円の支払い', 'accept', function (s) { s.cash += 300; s.extraFixed += 6; s.flags.investor = 1; return '口座 +300万円 / 毎月の支払い +6万円(ずっと)'; }),
+        ch('150万円だけ受ける', '口座+150万円。以後、毎月3万円の支払い', 'accept', function (s) { s.cash += 150; s.extraFixed += 3; s.flags.investor = 1; return '口座 +150万円 / 毎月の支払い +3万円(ずっと)'; }),
+        ch('断る', '', 'decline', function (s) { return '断りました'; })
+      ] }; } },
+    { id: 'refi', kind: 'choice', w: 3, cond: function (s) { return s.loan >= 100 && s.credit >= 45 && s.cash >= 20; }, build: function (s) {
+      return { title: '銀行が借換えを提案', text: '「いまの借入を低い金利に借り換えませんか」と提案されました。事務手数料がかかります。', choices: [
+        ch('借り換える', '手数料20万円。金利−1.5pt(ずっと)', 'accept', function (s) { expense(s, 20); s.rateShock -= 0.015; return '−20万円 / 借入金利 −1.5pt(以降ずっと)'; }, { need: 20, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+
+    { id: 'calm', kind: 'calm', w: 12, build: function (s) {
+      var t = ['特に大きな出来事のない、穏やかな1ヶ月でした。', '請求書の整理をしていたら、あっという間に月末です。', '取引先との飲み会で、新しい人脈ができました。', '社長室(という名の机)で、来月の計画をぼんやり考えました。'];
+      return { title: '平穏な月', text: t[Math.floor(s.rand() * t.length)], run: NOTHING };
+    } }
+  ];
+
+  /* ---------- 経営クイズ(知識で結果が変わる)と勝負(運で結果が変わる) ---------- */
+  function U(s) { return Math.max(40, Math.round(fixedMonthly(s) * C.unitRate / 5) * 5); }
+  function amt(s, k) { return Math.round(k * U(s) / 5) * 5; }
+  var MODTXT = {
+    demand: function (v) { return '需要 ' + pct(v); },
+    gm: function (v) { return '粗利率 ' + (v > 0 ? '+' : '') + R(v * 100) + 'pt'; },
+    costAdd: function (v) { return '経費 ' + (v > 0 ? '+' : '−') + Math.abs(v) + '万円/月'; },
+    rate: function (v) { return '借入金利 ' + (v > 0 ? '+' : '') + (Math.round(v * 1000) / 10) + 'pt'; },
+    dmg: function (v) { return '悪いイベントの損害 ' + pct(v); },
+    cap: function (v) { return '供給力 ' + pct(v); },
+    quitGuard: function () { return '退職しにくくなる'; }
+  };
+  function applyFx(s, o) {
+    var parts = [], a;
+    o = o || {};
+    if (o.cash) { a = amt(s, o.cash); if (a > 0) { earn(s, a); parts.push('口座 +' + a + '万円'); } else if (a < 0) { expense(s, -a); parts.push('口座 −' + (-a) + '万円'); } }
+    [['credit', '信用'], ['rep', '評判'], ['S', '営業力'], ['P', '商品力'], ['E', '教育力']].forEach(function (p) {
+      var v = o[p[0]]; if (!v) return;
+      s[p[0]] = clamp(s[p[0]] + v, 0, 100); parts.push(p[1] + ' ' + (v > 0 ? '+' : '') + v);
+    });
+    if (o.fatigue) { s.fatigue = clamp(s.fatigue + o.fatigue, 0, 10); parts.push('疲労 ' + (o.fatigue > 0 ? '+' : '') + o.fatigue); }
+    if (o.staff) { s.staff = Math.max(0, s.staff + o.staff); parts.push('社員 ' + (o.staff > 0 ? '+' : '') + o.staff); }
+    (o.mods || []).forEach(function (m) {
+      addMod(s, m[0], m[1], m[2]);
+      parts.push((MODTXT[m[0]] ? MODTXT[m[0]](m[1]) : m[0]) + '(' + m[2] + 'ヶ月)');
+    });
+    return parts.length ? parts.join(' / ') : '数字への影響はありません';
+  }
+  function shuffle(s, a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(s.rand() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* opts: [ラベル, 正解度(2=正解/1=惜しい/0=不正解), 不正解時の個別効果(省略可)] */
+  function quiz(id, title, text, opts, explain, win, lose, story, x) {
+    x = x || {};
+    return { id: id, kind: 'quiz', w: x.w || 6, ind: x.ind, cond: x.cond, build: function (s) {
+      var cs = opts.map(function (o) {
+        var lv = o[1], own = o[2];
+        return ch(o[0], '', 'quiz', function (s) {
+          var fx, head;
+          s.quiz.n += 1;
+          if (lv === 2) { fx = win; head = '好判断!' + story.win; s.quiz.c += 1; s.event.verdict = 'correct'; }
+          else if (lv === 1) { fx = x.mid || {}; head = 'まずまず。' + (story.mid || '悪くない選択ですが、最善とは言えませんでした。'); s.quiz.p += 1; s.event.verdict = 'partial'; }
+          else { fx = own || lose; head = '裏目に出ました…' + story.lose; s.event.verdict = 'wrong'; }
+          s.event.explain = explain; s.event.fxText = applyFx(s, fx);
+          return head;
+        }, { lv: lv, ev: lv });
+      });
+      return { title: title, text: text, tagline: '経営判断', choices: shuffle(s, cs) };
+    } };
+  }
+
+  var QUIZ = [
+    quiz('qcash', '黒字なのに口座が減っている', '今月の決算書は黒字。でも、なぜか口座の残高は減っています。売掛金が増えているようです。どう考えますか?',
+      [['利益が出ているので、心配はいらない', 0], ['利益と現金は別物。入金サイクルを確認し、早めに資金手当てをする', 2], ['売上をもっと増やせば自然に解決する', 0]],
+      '利益と現金は別物です。売掛金が増えるほど、黒字でも手元の現金は減ります(黒字倒産)。入金のタイミングを把握し、余裕のあるうちに手を打ちましょう。',
+      { cash: 0.6, credit: 3 }, { cash: -0.8 }, { win: '回収条件を見直し、資金手当ても早めに済ませました。', lose: '気づいたときには支払いが迫り、高い条件で急場をしのぎました。' }, { w: 7 }),
+    quiz('qprice', '仕入れ値が上がった', '原材料・仕入れ値が上がり、粗利が削られています。価格はどうしますか?',
+      [['お客さんが離れるのが怖いので、価格は据え置く', 0, { mods: [['gm', -0.03, 4]] }], ['価値を丁寧に伝えつつ、適正な範囲で値上げする', 2], ['一気に2割値上げして、すぐに穴埋めする', 0, { mods: [['demand', 0.85, 3]] }]],
+      'コスト上昇を価格に反映できないと、利益は削られ続けます。ただし急な大幅値上げは客離れの原因に。価値を伝えながら、段階的に適正化するのが基本です。',
+      { mods: [['gm', 0.03, 4]], rep: 1 }, { cash: -0.3 }, { win: '価格改定が受け入れられ、粗利が回復しました。', lose: '判断が裏目に出ました。' }),
+    quiz('qbep', '赤字が続いている', '月の売上は約250万円。固定費は月120万円、粗利率は40%の店です。毎月わずかに赤字が出ています。まず何をしますか?',
+      [['損益分岐点(固定費÷粗利率=300万円)を目標に、売上増か固定費削減の具体策を決める', 2], ['原因は分からないが、とりあえず広告を増やす', 0, { cash: -0.5 }], ['値下げして客数を増やす', 0, { mods: [['gm', -0.03, 4]] }]],
+      '損益分岐点売上は、固定費÷粗利率で求まります(120÷0.4=300万円)。この店は月250万円なので、あと50万円足りません。目標が数字で分かれば、売上増か固定費削減か、打つ手を絞れます。',
+      { cash: 0.3, mods: [['costAdd', -3, 6]] }, { cash: -0.5 }, { win: '目標が明確になり、ムダな支出を見直せました。', lose: '原因をつかまないまま動き、赤字が膨らみました。' }, { w: 6 }),
+    quiz('qbank', '銀行に相談するタイミング', '近いうちにまとまった資金が必要になりそうです。銀行に相談するのはいつがよいでしょう?',
+      [['資金が尽きかけてから', 0], ['業績が悪くなってから', 0], ['業績や資金に余裕があるうちに', 2]],
+      '融資は「余裕のあるうち」に相談するのが鉄則です。資金繰りが苦しくなってからでは、条件が悪くなったり、断られたりします。',
+      { credit: 4, mods: [['rate', -0.005, 6]] }, { credit: -3, mods: [['rate', 0.01, 6]] }, { win: '早めの相談で、銀行との関係が良くなりました。', lose: '焦っての相談は足元を見られ、条件が悪くなりました。' }),
+    quiz('qar', '入金期日を過ぎても入金がない', '期日を過ぎても、取引先から入金がありません。最初の対応は?',
+      [['忙しいのだろうと思い、様子を見る', 0], ['期日直後に連絡し、支払い予定を確認する', 2], ['連絡せず、いきなり取引を打ち切る', 0]],
+      '未入金は放置せず、期日直後に連絡するのが基本です。早いほど回収できる可能性が高くなります。いきなり関係を切ると、回収もできなくなります。',
+      { cash: 0.5 }, { cash: -0.8 }, { win: '早く動いたおかげで、全額を回収できました。', lose: '放置するうちに回収不能になりました。' }, { cond: function (s) { return hasAR(s, 30); }, w: 7 }),
+    quiz('qtax', '決算前に利益が出ている', '決算が近づき、今期はしっかり利益が出ています。納税資金はどう考えますか?',
+      [['使い切っても、足りなければ借りればよい', 0], ['利益に応じた納税額を見込み、現金を残しておく', 2], ['納税は赤字の年にまとめて払う', 0]],
+      '利益が出ると、法人税等がかかります(ゲーム内では25%)。納税は決算後に現金で出ていくので、利益が出ている年ほど現金を残しておく必要があります。',
+      { credit: 3, cash: 0.2 }, { cash: -0.5, credit: -2 }, { win: '納税を見込んで資金を確保。決算も落ち着いて迎えられそうです。', lose: '納税資金が足りず、慌てて手数料を払って工面しました。' },
+      { cond: function (s) { return s.month % 12 >= 8 && s.yearPretax > 30; }, w: 14 }),
+    quiz('qcontract', '大口客から口頭で依頼された', '大口のお客さまから「いつもの感じで頼むよ」と口頭で依頼されました。どうしますか?',
+      [['信頼関係があるので、すぐ着手する', 0], ['見積書・契約書で、内容と支払期日を書面で確認する', 2], ['関係を保つため、値引きして受ける', 0]],
+      '口約束はトラブルの元です。内容・金額・納期・支払期日を書面にしておけば、後から揉めても自分を守れます。',
+      { mods: [['demand', 1.1, 2]], credit: 1 }, { cash: -1 }, { win: '条件を書面にして、安心して受注できました。', lose: '代金の支払いでトラブルになり、回収できませんでした。' }),
+    quiz('qhire', '人手が足りない', '忙しくて人手が足りません。採用はどう進めますか?',
+      [['誰でもいいので、すぐ採用する', 0, { cash: -0.4, E: -4 }], ['業務を洗い出し、必要な役割とスキルを決めてから採用する', 2], ['採用せず、残業でしのぎ続ける', 0, { fatigue: 3, rep: -3 }]],
+      '採用の前に「何の仕事を、誰に任せたいか」を明確にしましょう。役割が曖昧な採用は、ミスマッチと早期退職を招きます。',
+      { E: 5, mods: [['quitGuard', 0.6, 6]] }, { cash: -0.4 }, { win: '役割が明確な採用で、社員が定着しやすくなりました。', lose: '無理な選択が、現場の負担を増やしました。' }, { cond: function (s) { return s.staff < 8; } }),
+    quiz('qcomp', '競合が値下げを始めた', '近くの競合が大幅な値下げを始めました。どう対応しますか?',
+      [['こちらも同じだけ値下げして対抗する', 0, { mods: [['gm', -0.04, 4]] }], ['強みを磨いて差別化し、価格競争は避ける', 2], ['何もせず様子を見る', 0, { mods: [['demand', 0.92, 3]] }]],
+      '体力のない小さな会社が価格競争に乗ると、利益が消えます。品質・サービス・専門性など、価格以外の強みで選ばれる状態を作りましょう。',
+      { rep: 3, P: 5, mods: [['demand', 1.05, 4]] }, { cash: -0.3 }, { win: '強みを前面に出し、お客さまが離れませんでした。', lose: '対応が後手に回りました。' }),
+    quiz('qlabor', '社員の残業', '忙しい月が続き、社員に残業をお願いすることになりました。正しい対応は?',
+      [['月給制だから、残業代は払わなくていい', 0], ['労働時間を把握し、残業代を法律どおり支払う', 2], ['社長の判断で、払うかどうかを決める', 0]],
+      '残業には割増賃金の支払いが必要です(管理監督者などの例外を除く)。未払いは後から請求され、信用と評判にも響きます。',
+      { E: 4, rep: 2, mods: [['quitGuard', 0.6, 6]] }, { cash: -1, rep: -4 }, { win: 'きちんと支払い、社員の信頼が高まりました。', lose: '未払い残業代を請求され、評判にも傷がつきました。' }, { cond: function (s) { return s.staff >= 1; } }),
+    quiz('qclaim', '悪い口コミが書かれた', 'ネット上に、お店・会社への悪い口コミが書かれました。どう対応しますか?',
+      [['書き込んだ人を探して、強く反論する', 0, { rep: -6 }], ['事実を確認し、誠実に返信して改善策を示す', 2], ['気にせず、無視する', 0, { rep: -3 }]],
+      '口コミへの対応は、書いた本人だけでなく、それを見ている他のお客さまへのメッセージです。誠実な返信と改善の姿勢が、信頼を取り戻します。',
+      { rep: 5 }, { rep: -4 }, { win: '誠実な対応が評価され、かえって評判が上がりました。', lose: '対応が裏目に出て、評判が落ちました。' }),
+    quiz('qgrant', '補助金が採択された', '申請していた補助金が採択されました。お金が入るタイミングは?',
+      [['採択されたら、すぐに入金される', 0], ['多くは事業後の精算払い。立替えの資金を確保しておく', 2], ['申請した月に入金される', 0]],
+      '補助金は、先に自社で支払い、事業完了後の報告・精算を経てから入金される「後払い」が一般的です。立替え資金の準備が必要です。',
+      { cash: 0.8 }, { cash: -0.6 }, { win: '立替え資金を準備していたので、予定どおり事業を進められました。', lose: '立替え資金が足りず、慌てて工面することになりました。' }, { w: 5 }),
+    quiz('qconc', '売上の7割が1社', '売上の7割が、特定の1社からの注文です。このリスクは?',
+      [['安定しているので、問題ない', 0], ['その1社を失うと大打撃。取引先の分散を進める', 2], ['さらにその1社への依存度を高める', 0, { mods: [['demand', 0.8, 3]] }]],
+      '特定の取引先への依存は、取引停止や値下げ要求に弱い体質を作ります。新規開拓で、取引先を分散しておくのが基本です。',
+      { mods: [['demand', 1.06, 5]], S: 4 }, { mods: [['demand', 0.85, 3]] }, { win: '新規開拓が進み、売上の柱が増えました。', lose: '主要取引先が発注を減らし、売上が落ち込みました。' }),
+    quiz('qquote', '新規案件の見積もり', '新しい案件の見積もりを出します。最初に確認すべきことは?',
+      [['競合より安い金額を出す', 0], ['原価と必要な時間を積み上げ、粗利率を確認する', 2], ['過去の経験と勘で金額を決める', 0]],
+      '見積もりは、原価(材料・外注・自分たちの時間)を積み上げ、必要な粗利が確保できるかを確認するのが基本です。安さだけで取ると、赤字案件になりがちです。',
+      { cash: 0.3, mods: [['gm', 0.02, 5]] }, { cash: -0.6 }, { win: 'しっかり利益の出る金額で受注できました。', lose: 'ふたを開けたら、手間ばかりかかる赤字案件でした。' }),
+    quiz('qrepay', '返済が重い', '借入の返済が資金繰りを圧迫しています。まず何をしますか?',
+      [['今月から返済を止める', 0, { credit: -8, cash: -0.4 }], ['銀行に早めに相談し、返済条件の見直しを依頼する', 2], ['金利の高い別のローンで返済する', 0, { mods: [['rate', 0.015, 6]] }]],
+      '返済が苦しいときは、延滞する前に銀行に相談するのが鉄則です。返済条件の変更(リスケジュール)に応じてもらえる場合があります。',
+      { credit: 3, mods: [['rate', -0.01, 6]], cash: 0.2 }, { credit: -4 }, { win: '早めの相談で、銀行が前向きに対応してくれました。', lose: '対応を誤り、状況が悪化しました。' }, { cond: function (s) { return s.loan >= 100; }, w: 7 }),
+    quiz('qkpi', '売上が伸びない', '売上が伸び悩んでいます。最初にやるべきことは?',
+      [['とにかく広告費を増やす', 0, { cash: -0.5 }], ['客数×客単価×リピート率に分解し、原因を探す', 2], ['値下げして、客数を増やす', 0, { mods: [['gm', -0.03, 4]] }]],
+      '売上は「客数×客単価×購入回数」に分解できます。どこが弱いのか原因を特定してから、手を打ちましょう。闇雲な広告や値下げは、効果が薄く利益を削ります。',
+      { S: 6, mods: [['demand', 1.05, 4]] }, { cash: -0.3 }, { win: '原因をつかんで、的確な手が打てました。', lose: '原因を探る前に動き、お金だけが減りました。' }),
+    quiz('qquit', '優秀な社員が辞めたいと言った', '右腕の社員から「辞めたい」と相談されました。どうしますか?',
+      [['引き止めず、そのまま受け入れる', 0, { staff: -1 }], ['面談で理由を聞き、待遇や役割を見直す', 2], ['辞めるなら損害賠償を請求すると伝える', 0, { staff: -1, rep: -5 }]],
+      '辞意の背景には、待遇・役割・人間関係などの原因があります。まず話を聞き、改善できる点は見直しましょう。脅しは逆効果で、評判も落とします。',
+      { E: 4, mods: [['quitGuard', 0.4, 8]] }, { staff: -1 }, { win: '話し合いで不満が解消し、社員が残ってくれました。', lose: '社員は去ってしまいました。' }, { cond: function (s) { return s.staff >= 1; } }),
+    quiz('qdisc', '大口客から値引き要求', '大口のお客さまから「もう少し安くならない?」と言われました。どう対応しますか?',
+      [['無条件で応じる', 0], ['数量の拡大や支払期日の短縮などと引き換えに応じる', 2], ['一切断る', 1]],
+      '値引きは、見返り(数量・支払期日の短縮・長期契約など)と引き換えに応じるのが基本です。無条件の値引きは、利益を一方的に削ります。',
+      { mods: [['gm', 0.02, 4], ['demand', 1.1, 3]] }, { mods: [['gm', -0.05, 3]] }, { win: '条件交換で、取引量も増えました。', mid: '関係は保たれましたが、取引は広がりませんでした。', lose: '安売りが定着してしまいました。' }),
+    quiz('qroi', '広告の効果測定', '広告を出していますが、効果がよく分かりません。どうしますか?',
+      [['勘を信じて続ける', 0], ['1件の獲得コストを測り、効果の高い施策に絞る', 2], ['とにかく広告費を倍にする', 0, { cash: -0.7 }]],
+      '広告は、費用対効果(1件の獲得にいくらかかったか)を測って、効果の高いものに絞るのが基本です。測らない広告は、ただの出費になりがちです。',
+      { S: 8, mods: [['costAdd', -2, 6]] }, { cash: -0.5 }, { win: '効果の高い施策に絞り、少ない費用で成果が出ました。', lose: '効果が見えないまま、お金だけが出ていきました。' }),
+    quiz('qreserve', '手元資金はどれくらい?', '売上が不安定な時期です。手元に置いておく資金の目安は?',
+      [['1週間分の支出', 0], ['固定費の3ヶ月分程度', 2], ['ほぼゼロでも、売上があれば大丈夫', 0]],
+      '予期せぬ売上減や出費に備え、固定費の3〜6ヶ月分程度の現金を持っておくのが一般的な目安です。余裕があるほど、判断を焦らずに済みます。',
+      { credit: 3, mods: [['dmg', 0.9, 6]] }, { cash: -0.3, credit: -2 }, { win: '資金に余裕を持ち、落ち着いて経営できそうです。', lose: '資金が薄く、小さな出費にも慌てることになりました。' }),
+    quiz('qcap', '注文が殺到した', '想定を超える注文が一気に入りました。社員の手が回りません。どうしますか?',
+      [['全部受けて、気合いで乗り切る', 0, { fatigue: 3, rep: -3 }], ['受けられる量を見極め、人員や外注で供給力を補う', 2], ['全部断る', 0, { mods: [['demand', 0.9, 3]] }]],
+      '需要が供給力を超えたら、無理をせず、人員の補強や外注で供給力を広げるのが基本です。品質が落ちると、リピーターを失います。',
+      { mods: [['cap', 1.1, 3], ['demand', 1.05, 3]], rep: 2 }, { cash: -0.3 }, { win: '供給力を補い、チャンスを逃さずに対応できました。', lose: '対応を誤り、機会を逃しました。' }, { cond: function (s) { return forecast(s, s.plan).demand > forecast(s, s.plan).capacity * 1.05; }, w: 9 }),
+    quiz('qinv', '食材・在庫のロスを減らすには', 'ロスが増えて、粗利が目減りしています。どうしますか?',
+      [['欠品が怖いので、多めに発注する', 0], ['売上データから需要を予測し、発注量を調整する', 2], ['勘で発注する', 0]],
+      '在庫・食材のロスは、過去の販売データから需要を予測して発注量を調整することで減らせます。多く持ちすぎると、廃棄と資金の固定化を招きます。',
+      { mods: [['gm', 0.03, 4]] }, { mods: [['gm', -0.03, 4]] }, { win: '発注の精度が上がり、ロスが減りました。', lose: 'ロスが増え、粗利が目減りしました。' }, { ind: ['food', 'retail'] }),
+    quiz('qscope', '仕様追加の依頼', '受託中の案件で、お客さまから「ついでにこの機能も」と追加の依頼がありました。どうしますか?',
+      [['関係を保つため、無償で受ける', 0], ['範囲を確認し、追加分は見積もりのうえ別料金にする', 2], ['すべて断る', 1]],
+      '契約範囲を超える依頼は、見積もりを出して別料金にするのが基本です。無償で受け続けると、工数が膨らみ赤字になります。',
+      { cash: 0.5 }, { cash: -0.5 }, { win: '追加分もきちんと費用にできました。', mid: '関係は保てましたが、売上は増えませんでした。', lose: '工数ばかりが膨らみました。' }, { ind: ['it', 'consult'] }),
+    quiz('qrisk', '事故・災害への備え', '火災や事故、感染症で営業停止になるリスクが気になります。備えるには?',
+      [['備えず、起きてから考える', 0], ['保険や、緊急時のための資金を準備する', 2], ['社員にがまんしてもらう', 0, { rep: -3, cash: -0.3 }]],
+      '大きなリスクには、保険と手元資金で備えるのが基本です。起きてから対応すると、資金も時間も足りなくなります。',
+      { credit: 2, mods: [['dmg', 0.8, 6]] }, { cash: -0.4 }, { win: '備えがあるので、いざというときも慌てずに済みそうです。', lose: '準備が足りず、対応に追われました。' })
+  ];
+
+  function bet(id, title, text, w, p, winFx, loseFx, mk, x) {
+    x = x || {};
+    return { id: id, kind: 'bet', w: w, ind: x.ind, cond: x.cond, build: function (s) {
+      var u = amt(s, 1), win = amt(s, winFx.cash || 0), lose = amt(s, loseFx.cash || 0);
+      var ev = Math.round((p * win + (1 - p) * lose) / 5) * 5;
+      var safeLabel = x.safe || '見送る';
+      var cs = [
+        ch(mk.label, '成功' + Math.round(p * 100) + '%:' + (win > 0 ? '+' : '') + win + '万円' + (winFx.note ? '・' + winFx.note : '') + ' / 失敗' + (100 - Math.round(p * 100)) + '%:' + lose + '万円', 'gamble', function (s) {
+          s.bet.n += 1;
+          var hit = s.rand() < p;
+          s.event.verdict = hit ? 'betwin' : 'betlose';
+          if (hit) s.bet.w += 1;
+          s.event.explain = 'この勝負の期待値は ' + (ev >= 0 ? '+' : '') + ev + '万円(成功確率×成功時の額 + 失敗確率×失敗時の額)。' + (ev > 0 ? '結果にかかわらず、期待値がプラスなら挑戦する価値があります。' : '期待値がマイナスの話は、長い目で見ると損をします。うまい話ほど疑いましょう。');
+          s.event.fxText = applyFx(s, hit ? winFx : loseFx);
+          return hit ? mk.win : mk.lose;
+        }, { lv: ev > 0 ? 2 : 0, ev: ev, hard: false }),
+        ch(safeLabel, '何も起きません(±0万円)', 'safe', function (s) {
+          s.bet.n += 1;
+          s.event.verdict = 'safe';
+          s.event.explain = 'この勝負の期待値は ' + (ev >= 0 ? '+' : '') + ev + '万円でした。' + (ev > 0 ? '期待値はプラスでしたが、見送るのも一つの判断です。' : '期待値がマイナスの話を見送ったのは賢明な判断です。');
+          s.event.fxText = '数字への影響はありません';
+          return '見送りました。';
+        }, { lv: ev > 0 ? 0 : 2, ev: 0 })
+      ];
+      return { title: title, text: text, tagline: '運だめし', choices: cs };
+    } };
+  }
+
+  var BETS = [
+    bet('bnew', '新サービスを試験投入', '新しいメニュー・サービスを試験的に出すチャンスです。当たれば大きいですが、外れることもあります。', 6, 0.6,
+      { cash: 1.2, mods: [['demand', 1.1, 4]], note: '需要+10%(4ヶ月)' }, { cash: -0.4 }, { label: '挑戦する', win: '新サービスが当たりました!', lose: '反応は今ひとつでした。' }),
+    bet('bexpo', '展示会に出展しませんか', '出展料は小さくありません。うまくいけば大口の商談につながります。', 5, 0.45,
+      { cash: 1.5 }, { cash: -0.3 }, { label: '出展する', win: '大口の商談がまとまりました!', lose: '名刺が増えただけでした。' }),
+    bet('bcomp', '大型案件のコンペ', '大型案件のコンペに参加できます。参加には準備の手間とコストがかかります。確率は低めです。', 5, 0.3,
+      { cash: 3.5 }, { cash: -0.3 }, { label: 'コンペに参加する', win: '見事、受注を勝ち取りました!', lose: '残念ながら、他社に決まりました。' }),
+    bet('bscam', '「年利30%」の投資話', '知人から「元本保証で高配当」と投資話を持ちかけられました。うまい話に聞こえますが…', 5, 0.2,
+      { cash: 3 }, { cash: -1.5 }, { label: '出資する', win: '運よく、配当を受け取れました!', lose: '連絡が取れなくなりました…' }, { safe: '断る' }),
+    bet('bcrypto', '話題の暗号資産で運用', '社長の知人が「今は買いだ」と言っています。会社の余剰資金を運用に回しますか?', 4, 0.4,
+      { cash: 2.2 }, { cash: -1.5 }, { label: '運用に回す', win: '値上がりして、利益が出ました!', lose: '急落して、含み損が確定しました…' }, { safe: '回さない' }),
+    bet('bbulk', 'まとめ買いで原価を下げる', '仕入先から「大口注文なら大幅に値引く」と提案されました。売れ残れば在庫が重荷になります。', 4, 0.55,
+      { cash: 1, mods: [['gm', 0.02, 4]], note: '粗利率+2pt(4ヶ月)' }, { cash: -0.8 }, { label: 'まとめ買いする', win: 'ほぼ全部売れ、原価が下がりました!', lose: '売れ残りが出て、在庫が重荷に…' }, { ind: ['food', 'retail'] }),
+    bet('bpart', '提携の誘い', '同業他社から業務提携の誘いがありました。うまくいけば互いに送客できます。', 4, 0.5,
+      { cash: 1.2, S: 6 }, { cash: -0.3, rep: -2 }, { label: '提携する', win: '送客が増え、相乗効果が出ました!', lose: '期待ほどの効果はなく、手間だけ残りました。' })
+  ];
+  EVENTS.push.apply(EVENTS, QUIZ.concat(BETS));
+
+  /* ---------- 追加の経営判断 ---------- */
+  EVENTS.push.apply(EVENTS, [
+    quiz('qhire2', 'アルバイトを雇うとき', 'アルバイトを雇うことになりました。手続きはどうしますか?',
+      [['口約束で、すぐ働いてもらう', 0], ['労働条件(時給・勤務時間など)を書面で明示して雇う', 2], ['給料は現金手渡しで、記録は残さない', 0]],
+      '雇うときは、賃金・労働時間・仕事内容などの労働条件を書面で明示する義務があります。記録のない手渡しは、後のトラブルや税務の問題のもとになります。',
+      { rep: 2, E: 3 }, { cash: -0.7, rep: -3 }, { win: '条件を明示したので、認識のずれのない良い関係で働いてもらえました。', lose: '言った言わないのトラブルになり、労働基準監督署に相談される事態になりました。' }, { cond: function (s) { return s.staff < 8; } }),
+    quiz('qsocial', '社会保険の手続き', '社員が増えてきました。社会保険はどうしますか?',
+      [['任意だから、加入しない', 0], ['法人は原則、社会保険の加入が必要。手続きと保険料負担を計画に入れる', 2], ['本人が嫌がったら、加入しなくていい', 0]],
+      '法人は、社長1人だけの会社でも健康保険・厚生年金に加入する義務があります。保険料は会社も半分負担するので、人件費の計画に入れておく必要があります。',
+      { credit: 3, rep: 1 }, { cash: -0.8, credit: -3 }, { win: '早めに整えたおかげで、安心して採用が進められます。', lose: '加入漏れが指摘され、さかのぼって保険料を請求されました。' }, { cond: function (s) { return s.staff >= 2; } }),
+    quiz('qplan', '融資の申し込みと事業計画', '銀行に融資を申し込みます。事業計画書はどう作りますか?',
+      [['通りやすくなるよう、強気の数字にする', 0], ['根拠のある売上予測と、返済を含めた資金繰り計画を示す', 2], ['計画書はなくても、人柄で何とかなる', 0]],
+      '銀行は「返せるか」を見ます。無理な数字は見抜かれ、信用を落とします。根拠のある売上予測と返済可能な資金繰りを示すのが基本です。',
+      { credit: 5, mods: [['rate', -0.005, 6]] }, { credit: -4 }, { win: '現実的な計画が評価され、銀行の印象が良くなりました。', lose: '数字の根拠を突っ込まれ、信用に傷がつきました。' }, { cond: function (s) { return s.credit < 80; } }),
+    quiz('qfollow', '問い合わせが契約に結びつかない', '問い合わせは来るのに、なかなか契約につながりません。どうしますか?',
+      [['値引きを前面に出す', 0, { mods: [['gm', -0.03, 4]] }], ['フォロー連絡や比較資料など、追客の仕組みを作る', 2], ['お客さんから連絡が来るのを待つ', 0]],
+      '問い合わせから契約に至らない原因は、価格よりも「その後のフォロー不足」が多いものです。連絡のタイミング、比較資料、事例紹介など、追客の仕組みで成約率が上がります。',
+      { S: 6, mods: [['demand', 1.08, 4]] }, { cash: -0.2 }, { win: '追客の仕組みが回り始め、成約率が上がりました。', lose: '機会を逃し、見込み客が競合に流れました。' }, { ind: ['it', 'consult'] }),
+    quiz('qmix', '会社と個人のお金', '会社の口座から、個人的な買い物を少し払ってしまいました。どうしますか?',
+      [['会社のお金は自分のお金だから、問題ない', 0], ['区別して、立替精算や役員報酬・貸付の形で正しく処理する', 2], ['経費として処理しておく', 0]],
+      '法人のお金と個人のお金は別物です。私的な支出を経費にすると、税務調査で否認され、追徴課税の対象になります。きちんと精算して記録を残しましょう。',
+      { credit: 3 }, { cash: -0.8, credit: -3 }, { win: 'お金の線引きがはっきりして、決算も安心です。', lose: '税理士に指摘され、追徴の対象になりました。' }, { w: 5 }),
+    quiz('qcredit', '初めての取引先からの大口注文', '初めての取引先から大口の注文が入りました。「代金は後払いで」とのことです。',
+      [['大口なので、そのまま受ける', 0], ['信用調査をして、前金や取引上限を設定する', 2], ['リスクが怖いので断る', 1]],
+      '新規の取引先は、代金を回収できるかの「与信」を確認するのが基本です。前金や取引の上限額を決めておけば、回収できないリスクを抑えられます。',
+      { cash: 0.6, mods: [['demand', 1.1, 2]] }, { cash: -1 }, { win: '条件を整えて受注し、代金もきちんと回収できました。', mid: '損失は避けましたが、売上のチャンスも逃しました。', lose: '取引先が倒産し、代金を回収できませんでした。' }, { w: 6 }),
+    quiz('qmaint', '設備のメンテナンス', '店の設備が古くなってきました。メンテナンスはどうしますか?',
+      [['壊れてから直せばいい', 0], ['定期点検と、計画的な更新の予算を組んでおく', 2], ['新しい設備にすべて入れ替える', 1]],
+      '設備は壊れてから直すと、営業停止や高い修理費につながります。定期点検と更新の計画で、突然のトラブルを減らせます。',
+      { mods: [['dmg', 0.85, 8]], cash: 0.2 }, { cash: -0.7 }, { win: '点検のおかげで、大きな故障を未然に防げました。', mid: '安心は得られましたが、費用が膨らみました。', lose: '突然の故障で営業が止まり、高額の修理費がかかりました。' }, { ind: ['food', 'retail'] }),
+    quiz('qcashless', 'キャッシュレス決済の導入', 'お客さんから「キャッシュレスは使えますか?」と聞かれました。どうしますか?',
+      [['手数料がかかるので、現金のみで通す', 0, { mods: [['demand', 0.92, 4]] }], ['手数料と客数・客単価の増加を比べて、導入を判断する', 2], ['すべての決済方法を導入する', 1]],
+      '決済手数料は2〜4%程度かかりますが、客数や客単価が増えれば十分に見合うことが多いです。コストと効果を比べて判断するのが基本です。',
+      { mods: [['demand', 1.08, 6]], S: 3 }, { cash: -0.2 }, { win: '手数料以上に客数が増え、会計も早くなりました。', mid: '利便性は上がりましたが、手数料の負担が増えました。', lose: '現金のみの対応で、若いお客さんが離れてしまいました。' }, { ind: ['food', 'retail'] }),
+    quiz('qrefer', '紹介を増やすには', '新しいお客さんを増やしたいと考えています。紹介を増やすにはどうしますか?',
+      [['広告費を増やすだけでいい', 0, { cash: -0.4 }], ['既存客への感謝と、紹介してもらいやすい仕組み(特典・事例)を作る', 2], ['待っていれば、勝手に紹介が来る', 0]],
+      '紹介は、満足した既存客が自然に増やしてくれるものですが、「紹介しやすい仕組み」があると増えます。特典、紹介カード、事例の共有などが効きます。',
+      { S: 6, rep: 3, mods: [['demand', 1.08, 4]] }, { cash: -0.2 }, { win: '紹介の流れができ、広告費をかけずに客が増えました。', lose: '特に動きのないまま、時間だけが過ぎました。' }),
+    quiz('qdelegate', '社長が現場にかかりきり', '社長が現場の作業に追われ、経営の仕事に手が回りません。どうしますか?',
+      [['全部自分でやるしかない', 0, { fatigue: 3, rep: -2 }], ['業務を整理して、任せられる仕事は社員に任せる仕組みを作る', 2], ['社員を増やさず、残業で乗り切る', 0, { fatigue: 2 }]],
+      '社長の仕事は、現場作業より「方向を決めること」と「仕組みを作ること」です。業務を整理して任せられる形にすると、会社はスケールします。',
+      { fatigue: -2, E: 5, S: 3 }, { fatigue: 2 }, { win: '任せる仕組みができ、経営に時間を使えるようになりました。', lose: '疲労がたまり、判断も鈍ってきました。' }, { cond: function (s) { return s.staff >= 1 && s.fatigue >= 3; }, w: 8 }),
+    quiz('qupsell', '客単価を上げたい', '売上を伸ばしたいが、新規客を増やすのは大変です。客単価を上げるには?',
+      [['全品を値上げする', 0, { mods: [['demand', 0.88, 3]] }], ['セット販売や、追加の提案(プラスワン)の仕組みを作る', 2], ['新規客だけを追いかける', 0]],
+      '客単価は、値上げ以外にも「セット化」「関連商品の提案」などで上げられます。既存客への追加提案は、新規集客よりコストが低く、効果的です。',
+      { mods: [['demand', 1.06, 4], ['gm', 0.02, 4]] }, { cash: -0.3 }, { win: 'セット提案が定着し、客単価が上がりました。', lose: '施策が空振りし、売上は伸びませんでした。' }),
+    quiz('qrenewal', '顧問先からの値下げ要求', '契約更新の時期。顧問先から「もう少し安く」と言われました。どうしますか?',
+      [['そのまま値下げに応じる', 0, { mods: [['gm', -0.04, 6]] }], ['提供している成果を数字で示し、サービス内容の見直しとセットで話し合う', 2], ['話し合わず、契約を終了する', 0]],
+      '値下げを求められたら、価格だけでなく「提供している価値」を示し、サービス範囲とセットで話し合うのが基本です。安易に値下げすると、利益が削られ続けます。',
+      { mods: [['demand', 1.1, 4]], rep: 2 }, { cash: -0.4 }, { win: '価値が伝わり、価格を守ったまま契約を更新できました。', lose: '関係がこじれ、利益も削られました。' }, { ind: ['consult'] })
+  ]);
+
+  /* ---------- 追加の運イベント ---------- */
+  function ev(id, kind, w, title, text, run, x) { x = x || {}; return { id: id, kind: kind, w: w, ind: x.ind, cond: x.cond, build: function () { return { title: title, text: text, run: run }; } }; }
+  var MORE = [
+    ev('sunny', 'good', 5, '好天が続く', '連日の好天で、人出が増えています。', function (s) { addMod(s, 'demand', 1.18, 1); return '今月 需要 +18%'; }, { ind: ['food', 'retail'] }),
+    ev('viral', 'good', 4, 'SNSで商品が話題に', 'お客さんの投稿が拡散され、問い合わせが急増しています。', function (s) { s.rep = clamp(s.rep + 4, 0, 100); addMod(s, 'demand', 1.35, 2); return '評判 +4 / 2ヶ月間 需要 +35%'; }, { ind: ['retail', 'food'] }),
+    ev('bigask', 'good', 5, '大手企業から問い合わせ', 'ホームページを見た大手企業から、相談が入りました。', function (s) { s.S = clamp(s.S + 4, 0, 100); addMod(s, 'demand', 1.25, 2); return '営業力 +4 / 2ヶ月間 需要 +25%'; }, { ind: ['it', 'consult'] }),
+    ev('idea', 'good', 4, '社員から改善提案', '現場の社員から、ムダを減らす改善提案が上がってきました。', function (s) { s.E = clamp(s.E + 3, 0, 100); addMod(s, 'gm', 0.02, 3); return '教育力 +3 / 3ヶ月間 粗利率 +2pt'; }, { cond: function (s) { return s.staff >= 1; } }),
+    ev('refund', 'good', 3, '税金の還付', '納めすぎた税金が戻ってきました。', function (s) { var a = rnd(s, 20, 50); earn(s, a); return '口座に +' + a + '万円'; }, { cond: function (s) { return s.totalTax > 0; } }),
+    ev('rentup', 'bad', 4, '家賃の値上げ通知', '大家さんから、来月から家賃を上げたいと連絡がありました。', function (s) { s.rentMul *= 1.05; return '家賃 +5%(以降ずっと)'; }),
+    ev('foodpoison', 'bad', 3, '衛生トラブルの疑い', '「体調を崩した」との申し出がありました。調査と対応に追われています。', function (s) { s.rep = clamp(s.rep - 8, 0, 100); addMod(s, 'demand', 0.8, 2); var x = loss(s, 30, true); return '評判 −8 / 2ヶ月間 需要 −20% / 対応費 −' + x + '万円' + (s.insured ? '(保険で軽減)' : ''); }, { ind: ['food'] }),
+    ev('shoplift', 'bad', 5, '万引き・在庫ロス', '棚卸しをしたら、在庫が合いませんでした。', function (s) { var x = loss(s, 25, true); return '在庫ロス −' + x + '万円' + (s.insured ? '(保険で軽減)' : ''); }, { ind: ['retail'] }),
+    ev('sysfail', 'bad', 4, 'サーバー障害', '本番環境で障害が発生。復旧対応に追われました。', function (s) { var x = loss(s, 35, true); s.rep = clamp(s.rep - 4, 0, 100); return '対応費 −' + x + '万円 / 評判 −4' + (s.insured ? '(保険で軽減)' : ''); }, { ind: ['it'] }),
+    ev('clientloss', 'bad', 5, '取引先が契約を終了', '付き合いの長い取引先から、契約終了の連絡がありました。', function (s) { addMod(s, 'demand', 0.85, 3); return '3ヶ月間 需要 −15%'; }, { ind: ['it', 'consult'] }),
+    ev('flu', 'bad', 5, '社員がインフルエンザ', '複数の社員が体調不良で欠勤しています。', function (s) { addMod(s, 'cap', 0.85, 1); return '今月 供給力 −15%'; }, { cond: function (s) { return s.staff >= 1; } }),
+    ev('roadwork', 'bad', 4, '近隣で道路工事', '店の前の道路が工事で通りにくくなりました。', function (s) { addMod(s, 'demand', 0.85, 2); return '2ヶ月間 需要 −15%'; }, { ind: ['food', 'retail'] }),
+    ev('supplierup', 'bad', 5, '仕入先が値上げ', '仕入先から、原価の値上げを通知されました。', function (s) { addMod(s, 'gm', -0.03, 3); return '3ヶ月間 粗利率 −3pt'; })
+  ];
+  EVENTS.push.apply(EVENTS, MORE);
+
+  /* ---------- 追加の商談 ---------- */
+  EVENTS.push.apply(EVENTS, [
+    { id: 'training', kind: 'choice', w: 5, cond: function (s) { return s.cash >= 60 && s.staff >= 1; }, build: function (s) {
+      return { title: '研修会社からの提案', text: '社員研修サービスの営業が来ました。研修で社員の力を底上げできるそうです。', choices: [
+        ch('全員で受ける(60万円)', '教育力+10', 'accept', function (s) { expense(s, 60); s.E = clamp(s.E + 10, 0, 100); return '−60万円 / 教育力 +10'; }, { need: 60, hard: true }),
+        ch('半額プラン(30万円)', '教育力+5', 'accept', function (s) { expense(s, 30); s.E = clamp(s.E + 5, 0, 100); return '−30万円 / 教育力 +5'; }, { need: 30, hard: true }),
+        ch('断る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'supplier', kind: 'choice', w: 4, cond: function (s) { return s.cash >= 30 && !s.flags.supplier; }, build: function (s) {
+      return { title: '仕入先の年間契約', text: '仕入先から「1年間の契約なら、原価を下げる」と提案されました。ただし、前払い金が必要です。', choices: [
+        ch('年間契約を結ぶ(前払い30万円)', '12ヶ月間 粗利率+3pt', 'accept', function (s) { expense(s, 30); s.flags.supplier = true; addMod(s, 'gm', 0.03, 12); return '−30万円 / 12ヶ月間 粗利率 +3pt'; }, { need: 30, hard: true }),
+        ch('見送る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'agency', kind: 'choice', w: 4, cond: function (s) { return s.staff + s.hiring < C.maxStaff && s.cash >= IND(s).wage * 1.6; }, build: function (s) {
+      var f = R(IND(s).wage * 1.6);
+      return { title: '人材紹介会社の提案', text: '人材紹介会社が、経験者の候補者を紹介してくれるそうです。成功報酬がかかります。', choices: [
+        ch('紹介を受ける(' + f + '万円)', '来月から経験者が1人加わる(教育力+3)', 'accept', function (s) { expense(s, f); s.hiring += 1; s.E = clamp(s.E + 3, 0, 100); return '−' + f + '万円 / 来月から社員 +1 / 教育力 +3'; }, { need: f, hard: true }),
+        ch('断る', '', 'decline', function () { return '見送りました'; })
+      ] }; } },
+    { id: 'tenant', kind: 'choice', w: 3, cond: function (s) { return s.cash >= 100 && !s.flags.tenant; }, build: function (s) {
+      return { title: '隣の区画が空きました', text: '隣のテナントが空き、大家さんから「広げませんか?」と声がかかりました。', choices: [
+        ch('広げる(保証金50万円)', '12ヶ月間 需要+12%、家賃+10%(ずっと)', 'accept', function (s) { expense(s, 50); s.flags.tenant = true; s.rentMul *= 1.1; addMod(s, 'demand', 1.12, 12); return '−50万円 / 家賃 +10% / 12ヶ月間 需要 +12%'; }, { need: 50, hard: true }),
+        ch('今のままでいく', '', 'decline', function () { return '見送りました'; })
+      ] }; } }
+  ]);
+
+
+  /* 数ヶ月後に返ってくるイベント */
+  var SCHED = {
+    dealFollow: function (s) {
+      if (s.rep >= 45) return { kind: 'good', title: '大口取引先から追加発注', text: '先日の取引が評価され、次の発注が決まりました。', run: function (s) { addMod(s, 'demand', 1.4, 3); return '3ヶ月間 需要 +40%'; } };
+      return { kind: 'bad', title: '納品物への品質クレーム', text: '先日の大口取引で、品質面の指摘が入りました。', run: function (s) { var x = loss(s, 40, true); s.rep = clamp(s.rep - 6, 0, 100); return '対応費 −' + x + '万円 / 評判 −6'; } };
+    },
+    talentGrow: function (s) {
+      if (s.E >= 45) return { kind: 'good', title: '新人が戦力に', text: '採用した社員が育ち、現場を任せられるようになりました。', run: function (s) { s.E = clamp(s.E + 6, 0, 100); return '教育力 +6'; } };
+      return { kind: 'bad', title: '新人が早期退職', text: '教育が追いつかず、採用した社員が辞めてしまいました。', run: function (s) { s.staff = Math.max(0, s.staff - 1); return '社員 −1(教育への投資が足りませんでした)'; } };
+    },
+    raiseQuit: function (s) {
+      if (s.staff >= 1 && s.rand() < 0.5) return { kind: 'bad', title: '昇給を断った社員が退職', text: '「評価されていない」と感じた社員が辞めていきました。', run: function (s) { s.staff -= 1; return '社員 −1'; } };
+      return { kind: 'calm', title: '社員は踏みとどまった', text: '昇給を断りましたが、社員は残ってくれました。', run: NOTHING };
+    },
+    grantResult: function (s) {
+      if (s.rand() < 0.5) { var a = 120; return { kind: 'good', title: '補助金が採択された', text: '申請していた補助金が通りました。', run: function (s) { earn(s, a); return '口座に +' + a + '万円(利益として課税対象)'; } }; }
+      return { kind: 'calm', title: '補助金は不採択', text: '申請した補助金は、残念ながら通りませんでした。', run: NOTHING };
+    },
+    exhibitResult: function (s) {
+      if (s.rand() < 0.45) return { kind: 'good', title: '展示会で出会った会社から商談', text: '展示会で名刺交換した会社から、大きな引き合いが来ました。', run: function (s) { addMod(s, 'demand', 1.4, 2); return '2ヶ月間 需要 +40%'; } };
+      return { kind: 'calm', title: '名刺が増えただけ', text: '展示会の成果はいまひとつ。名刺の束だけが残りました。', run: function (s) { s.S = clamp(s.S + 3, 0, 100); return '営業力 +3'; } };
+    }
+  };
+
+  function eventWeight(s, e) {
+    if (e.ind && e.ind.indexOf(s.ind) < 0) return 0;
+    if (e.cond && !e.cond(s)) return 0;
+    var w = e.w;
+    if (e.kind === 'good') w *= 0.7 + 0.6 * s.rep / 100;
+    if (e.kind === 'bad') w *= 1.3 - 0.6 * s.rep / 100;
+    if (e.id === 'quit') w *= (1.3 - 0.7 * s.E / 100) * modProd(s, 'quitGuard');
+    if (e.id === 'latepay') w *= IND(s).arShare > 0.3 ? 1.3 : 0.8;
+    if (e.id === s.lastEventId) w *= 0.2;
+    if ((e.kind === 'quiz' || e.kind === 'bet') && s.seen[e.id]) return 0;
+    return w;
+  }
+
+  function drawEvent(s) {
+    var ev = null, sched = null, i;
+    for (i = 0; i < s.sched.length; i++) if (s.sched[i].month === s.month) { sched = s.sched.splice(i, 1)[0]; break; }
+    if (s.fatigue >= 10) {
+      ev = { id: 'burnout', kind: 'bad', title: '社長が過労で倒れる', text: '無理がたたって入院。しばらく会社を空けることになりました。', run: function (s) { s.fatigue = 4; addMod(s, 'demand', 0.8, 2); var x = loss(s, 30, false); return '疲労がリセット(4) / 2ヶ月間 需要 −20% / 入院費 −' + x + '万円'; } };
+    } else if (s.month === 1) {
+      ev = { id: 'open', kind: 'good', title: '開業日', text: '看板を出し、いよいよ開業です。物珍しさで今月はお客様が増えそうです。', run: function (s) { addMod(s, 'demand', 1.15, 1); return '今月 需要 +15%'; } };
+    } else if (sched) {
+      ev = SCHED[sched.id](s); ev.id = sched.id;
+    } else {
+      var ws = EVENTS.map(function (e) { return e.kind === 'calm' ? 0 : eventWeight(s, e); });
+      var sums = {};
+      EVENTS.forEach(function (e, k) { sums[e.kind] = (sums[e.kind] || 0) + ws[k]; });
+      var tg = { quiz: 0.34, choice: 0.2, bet: 0.12, good: 0.12 * (0.8 + 0.4 * s.rep / 100), bad: 0.22 * (1.2 - 0.4 * s.rep / 100) };
+      var ttot = 0; for (var kk in tg) if (sums[kk] > 0) ttot += tg[kk];
+      ws = ws.map(function (w, k) { var kd = EVENTS[k].kind; return (w > 0 && tg[kd] && ttot > 0) ? w / sums[kd] * tg[kd] / ttot : 0; });
+      var tot = ws.reduce(function (a, b) { return a + b; }, 0);
+      if (tot <= 0) ws = EVENTS.map(function (e) { return e.kind === 'calm' ? 1 : 0; }), tot = 1;
+      var x = s.rand() * tot;
+      for (i = 0; i < ws.length - 1; i++) { if (ws[i] > 0) { x -= ws[i]; if (x <= 0) break; } }
+      var def = EVENTS[i];
+      ev = def.build(s); ev.id = def.id; ev.kind = def.kind; s.seen[def.id] = true;
+    }
+    s.lastEventId = ev.id;
+    s._ev = ev;
+    s.event = { id: ev.id, kind: ev.kind, title: ev.title, text: ev.text, tagline: ev.tagline || '', pending: false, result: '', picked: '', verdict: '', explain: '', fxText: '' };
+    if (ev.choices) {
+      s.event.pending = true;
+      s.event.choices = ev.choices.map(function (c) { return { label: c.label, hint: c.hint, tag: c.tag, need: c.need || 0, hard: !!c.hard }; });
+    } else {
+      s.event.result = ev.run(s);
+    }
+    return s.event;
+  }
+
+  function resolveEvent(s, idx) {
+    var c = s._ev.choices[idx];
+    s.event.result = c.run(s);
+    s.event.picked = c.label;
+    s.event.pending = false;
+    return s.event;
+  }
+
+  /* ---------- 期首会議(年1回の判断) ---------- */
+  function profitStep(s) {
+    var I = IND(s), bonus = R(I.wage * s.wageMul * s.staff), pre = R(Math.min(s.loan, 300));
+    var cs = [];
+    if (s.staff > 0) cs.push(ch('決算賞与を出す', '社員に還元。' + bonus + '万円。教育力+10、1年間は退職が出にくい', 'accept', function (s) { expense(s, bonus); s.E = clamp(s.E + 10, 0, 100); addMod(s, 'quitGuard', 0.4, 12); return '賞与 −' + bonus + '万円 / 教育力 +10'; }, { need: bonus, hard: true }));
+    if (s.equip < 3) cs.push(ch('設備に再投資する', '150万円。生産性が恒久的に約+12%', 'accept', function (s) { s.cash -= C.investEquip; s.memo.capex += C.investEquip; s.equip += 1; s.bookValue += C.investEquip; s.depr += C.investEquip / C.deprMonths; return '設備を導入(−150万円)'; }, { need: C.investEquip, hard: true }));
+    if (s.loan > 0) cs.push(ch('借入を繰上返済する', pre + '万円を返す。利息が減り、信用+2', 'accept', function (s) { var a = Math.min(pre, s.loan), ratio = a / s.loan; s.cash -= a; s.memo.prepay += a; s.loan -= a; s.loanPay *= (1 - ratio); if (s.loan < 0.5) { s.loan = 0; s.loanPay = 0; } s.credit = clamp(s.credit + 2, 0, 100); return R(a) + '万円を繰上返済'; }, { need: pre, hard: true }));
+    cs.push(ch('内部留保にする', '現金のまま残す。信用+3', 'decline', function (s) { s.credit = clamp(s.credit + 3, 0, 100); return '信用 +3'; }));
+    return { id: 'profit', title: '決算の利益をどう使う?', text: (yearOf(s.month) - 1) + '年目は、税金を払った後で ' + R(s.review.net) + '万円の利益が残りました。使い道を決めます。', choices: cs };
+  }
+
+  function strategyStep(s) {
+    var y = yearOf(s.month), cs = [];
+    Object.keys(STRAT).forEach(function (k) {
+      var st = STRAT[k], kp = kpiInfo(s, k, y);
+      cs.push(ch(st.name, st.fx + '。年度目標:' + kp.label, k === 'expand' || k === 'brand' ? 'accept' : 'decline', function (s) {
+        s.strat = { id: k, year: y }; st.apply(s); return st.name + 'を選びました';
+      }, { key: k }));
+    });
+    return { id: 'strategy', title: y + '年目の経営方針', text: y === 1 ? '開業にあたって、1年目の方針を決めます。方針ごとに年度目標があり、達成すると信用と評判が上がります。' : y + '年目の方針を決めます。年度目標を達成すると、信用と評判が上がります。', choices: cs };
+  }
+
+  function startMonth(s) {
+    s.mile = null;
+    if (s.month % 12 === 1) {
+      grantCards(s);
+      var steps = [];
+      if (s.month > 1 && s.review && s.review.net > 0) steps.push(profitStep(s));
+      steps.push(strategyStep(s));
+      s.mile = { steps: steps, idx: 0, done: false, log: [] };
+      s.event = null; s._ev = null;
+      return 'mile';
+    }
+    drawEvent(s);
+    return 'event';
+  }
+
+  function mileView(s) {
+    var m = s.mile; if (!m || m.done) return null;
+    var st = m.steps[m.idx];
+    return { id: st.id, title: st.title, text: st.text, idx: m.idx, total: m.steps.length, choices: st.choices.map(function (c) { return { label: c.label, hint: c.hint, tag: c.tag, need: c.need || 0, hard: !!c.hard, key: c.key || '' }; }) };
+  }
+  function resolveMile(s, idx) {
+    var m = s.mile, st = m.steps[m.idx], c = st.choices[idx];
+    var res = c.run(s);
+    m.log.push({ title: st.title, picked: c.label, result: res });
+    m.idx += 1;
+    if (m.idx >= m.steps.length) { m.done = true; drawEvent(s); }
+    return res;
+  }
+
+  /* ---------- 行動(毎月1つ) ---------- */
+  function canDo(s, a) {
+    var I = IND(s);
+    if (a.type !== 'none') { var ck = cardKey(a); if (!CARDS[ck]) return { ok: false, why: 'この行動は使えません' }; if (!(s.cards[ck] > 0)) return { ok: false, why: '「' + CARDS[ck].name + '」カードがありません' }; }
+    switch (a.type) {
+      case 'none': return { ok: true };
+      case 'hire': {
+        var hv = a.v || 'std', c = hireCost(s, hv);
+        if (hv !== 'temp' && s.staff + s.hiring >= C.maxStaff) return { ok: false, why: '社員は最大' + C.maxStaff + '人です' };
+        if (s.cash < c) return { ok: false, why: '採用費' + c + '万円が足りません' };
+        return { ok: true, cost: c };
+      }
+      case 'fire': {
+        var f = R(I.wage * C.fireCostRate);
+        if (s.staff <= 0) return { ok: false, why: '解雇できる社員がいません' };
+        if (s.cash < f) return { ok: false, why: '退職金' + f + '万円が足りません' };
+        return { ok: true, cost: f };
+      }
+      case 'borrow': {
+        var room = limit(s) - s.loan;
+        if (a.amount > room) return { ok: false, why: '借入限度額まであと' + R(Math.max(0, room)) + '万円です' };
+        return { ok: true };
+      }
+      case 'repay': {
+        if (s.loan <= 0) return { ok: false, why: '借入がありません' };
+        var amt = Math.min(a.amount === 'all' ? s.loan : a.amount, s.loan);
+        if (s.cash < amt) return { ok: false, why: '口座残高が足りません' };
+        return { ok: true };
+      }
+      case 'insure': return s.insured ? { ok: false, why: 'すでに保険に加入しています' } : { ok: true };
+      case 'outsource': return { ok: true };
+      case 'sale': return { ok: true };
+      case 'refresh': {
+        if (s.cash < 10) return { ok: false, why: '10万円が足りません' };
+        if (s.fatigue <= 0) return { ok: false, why: '疲労がたまっていません' };
+        return { ok: true, cost: 10 };
+      }
+      case 'factor': {
+        if (arTotal(s) < 10) return { ok: false, why: '現金化できる売掛金がありません' };
+        return { ok: true };
+      }
+      case 'invest': {
+        var cost;
+        if (a.kind === 'ad') cost = VAR.ad[a.v || 'web'].cost;
+        else if (a.kind === 'dev') cost = VAR.dev[a.v || 'std'].cost;
+        else cost = { equip: C.investEquip, expand: C.investExpand }[a.kind];
+        if (a.kind === 'equip' && s.equip >= 3) return { ok: false, why: '設備導入は最大3回です' };
+        if (a.kind === 'expand' && s.expand >= 2) return { ok: false, why: '拠点拡張は最大2回です' };
+        if (s.cash < cost) return { ok: false, why: cost + '万円が足りません' };
+        return { ok: true, cost: cost };
+      }
+    }
+    return { ok: false, why: '不明な行動です' };
+  }
+
+  function doAction(s, a) {
+    var chk = canDo(s, a);
+    if (!chk.ok) return chk;
+    var msg = '', I = IND(s);
+    switch (a.type) {
+      case 'none': msg = '今月は行動なし'; break;
+      case 'hire': {
+        var hv2 = a.v || 'std';
+        expense(s, chk.cost);
+        if (hv2 === 'temp') {
+          var c0 = capacity(s), addC = I.cap * prod(s) * 0.8, mult = 1 + addC / Math.max(1, c0), wc = R(I.wage * 0.7);
+          addMod(s, 'cap', mult, 3); addMod(s, 'costAdd', wc, 3);
+          msg = '短期スタッフを手配(今月から3ヶ月、供給力 ' + pct(mult) + '、経費 +' + wc + '万円/月。手配費 −' + chk.cost + '万円)';
+        } else if (hv2 === 'pro') {
+          s.hiring += 1; s.E = clamp(s.E + 4, 0, 100);
+          msg = '経験者の採用を決定(来月から勤務、教育力 +4。採用費 −' + chk.cost + '万円)';
+        } else { s.hiring += 1; msg = '採用を決定(来月から勤務。採用費 −' + chk.cost + '万円)'; }
+        break;
+      }
+      case 'outsource': addMod(s, 'cap', 1.3, 3); addMod(s, 'costAdd', 20, 3); msg = '外注を活用(3ヶ月間 供給力 +30%、外注費 月20万円)'; break;
+      case 'sale': addMod(s, 'demand', 1.4, 1); addMod(s, 'gm', -0.06, 1); msg = 'セールを開催(今月 需要 +40%、粗利率 −6pt)'; break;
+      case 'refresh': expense(s, 10); s.fatigue = Math.max(0, s.fatigue - 5); msg = '休暇を取ってリフレッシュ(−10万円、疲労 −5)'; break;
+      case 'factor': {
+        var pc = (a.pct || 100) / 100, tot = arTotal(s), got = tot * pc, fee2 = got * 0.08;
+        s.ar = s.ar.map(function (v) { return v * (1 - pc); });
+        s.cash += got; expense(s, fee2);
+        msg = '売掛金 ' + R(got) + '万円を現金化(手数料 −' + R(fee2) + '万円)'; break;
+      }
+      case 'fire': s.staff -= 1; expense(s, chk.cost); s.rep = clamp(s.rep - 2, 0, 100); msg = '社員を解雇(退職金 −' + chk.cost + '万円、評判 −2)'; break;
+      case 'borrow': {
+        var fee = R(a.amount * C.loanFee);
+        borrow(s, a.amount, fee);
+        msg = a.amount + '万円を借入(手数料 −' + fee + '万円。毎月の返済 +' + (Math.round(a.amount / C.loanTermMonths * 10) / 10) + '万円)'; break;
+      }
+      case 'repay': {
+        var amt = Math.min(a.amount === 'all' ? s.loan : a.amount, s.loan), ratio = amt / s.loan;
+        s.cash -= amt; s.memo.prepay += amt; s.loan -= amt; s.loanPay *= (1 - ratio);
+        if (s.loan < 0.5) { s.loan = 0; s.loanPay = 0; }
+        s.credit = clamp(s.credit + 1, 0, 100);
+        msg = R(amt) + '万円を繰上返済(信用 +1)'; break;
+      }
+      case 'insure': s.insured = true; msg = '保険に加入(毎月' + C.insurancePremium + '万円)'; break;
+      case 'invest': {
+        if (a.kind === 'equip') { s.cash -= chk.cost; s.memo.capex += chk.cost; s.equip += 1; s.bookValue += chk.cost; s.depr += chk.cost / C.deprMonths; msg = '設備・システムを導入(−' + chk.cost + '万円、生産性が恒久的にアップ)'; }
+        if (a.kind === 'ad') { var av = VAR.ad[a.v || 'web']; expense(s, chk.cost); s.S = clamp(s.S + av.S, 0, 100); s.rep = clamp(s.rep + av.rep, 0, 100); msg = av.label + '(−' + chk.cost + '万円、' + av.desc + ')'; }
+        if (a.kind === 'dev') { var dv = VAR.dev[a.v || 'std']; expense(s, chk.cost); s.P = clamp(s.P + dv.P, 0, 100); s.rep = clamp(s.rep + dv.rep, 0, 100); msg = dv.label + 'を開発(−' + chk.cost + '万円、' + dv.desc + ')'; }
+        if (a.kind === 'expand') { s.cash -= chk.cost; s.memo.capex += chk.cost; s.expand += 1; s.bookValue += chk.cost; s.depr += chk.cost / C.deprMonths; msg = '拠点を拡張(−' + chk.cost + '万円、供給力と需要が増え、家賃も上がる)'; }
+        break;
+      }
+    }
+    if (a.type !== 'none') s.cards[cardKey(a)] -= 1;
+    s.actionText = msg;
+    return { ok: true, msg: msg };
+  }
+
+  /* ---------- 月次処理 ---------- */
+  function normPlan(plan) {
+    var p = { sales: clamp(plan.sales | 0, 0, 50), dev: clamp(plan.dev | 0, 0, 50), edu: clamp(plan.edu | 0, 0, 50), price: clamp(plan.price | 0, -1, 1), focus: FOCUS[plan.focus] ? plan.focus : 'rest' };
+    return p;
+  }
+
+  function step(s, rawPlan) {
+    var I = IND(s), plan = normPlan(rawPlan), fx = fxOf(s);
+    var noise = 0.95 + 0.1 * s.rand();
+    var e = econ(s, plan, noise);
+    var budget = e.budget;
+    s.plan = plan;
+
+    s.S = e.S; s.P = e.P; s.E = e.E;
+    s.qP.shift(); s.qP.push(e.gP); s.qE.shift(); s.qE.push(e.gE);
+    s.fatigue = plan.focus === 'rest' ? Math.max(0, s.fatigue - 2) : Math.min(10, s.fatigue + 1);
+
+    var rev = e.rev, cogs = e.cogs, lost = e.lost, demand = e.demand, cap = e.cap;
+    var ap = arParams(s), share = ap.share, delay = ap.delay;
+    var arIn = s.ar.shift(); s.ar.push(0);
+    s.ar[delay - 1] += rev * share;
+    var cashIn = rev * (1 - share) + arIn;
+
+    var rentV = e.rent, wagesV = e.wages, miscV = e.misc, premV = e.premium;
+    var intr = interest(s), prin = principal(s), depr = e.depr;
+    var gp = e.gp;
+    var op = e.op;
+    var pretax = op - intr + s.income - s.oneTime;
+
+    var cashBefore = s.cash;
+    s.cash += cashIn - cogs - rentV - wagesV - C.ownerPay - miscV - premV - budget - intr - prin;
+    s.loan -= prin;
+    s.loanPay = s.loan > 0.5 ? s.loanPay : 0; if (s.loan <= 0.5) s.loan = 0;
+    s.bookValue = Math.max(0, s.bookValue - depr);
+    if (s.bookValue <= 0.5) { s.bookValue = 0; s.depr = 0; }
+
+    var tax = 0, fiscal = (s.month % 12 === 0), yearPretaxAll = 0;
+    s.yearPretax += pretax; s.yearRev += rev;
+    var cashPreTax = s.cash;
+    if (fiscal) {
+      yearPretaxAll = s.yearPretax;
+      var net = s.yearPretax - s.carryLoss;
+      if (net > 0) { tax = net * C.taxRate; s.carryLoss = 0; } else { s.carryLoss = -net; }
+      s.cash -= tax; s.totalTax += tax; s.yearPretax = 0; s.wageMul *= (1 + C.wageUp);
+    }
+
+    s.rep = clamp(s.rep + rateRep(s, e, plan), 0, 100);
+    var dc = (pretax > 0 ? 0.8 : -1.2);
+    if (s.loan > 0) dc += 0.2;
+    if (reserveOK(s)) dc += 0.5;
+    if (s.loan > rev * 4) dc -= 1;
+    if (plan.focus === 'org') dc += 1.5 * fx;
+    s.credit = clamp(s.credit + dc, 0, 100);
+
+    var income = s.income, oneTime = s.oneTime;
+    s.income = 0; s.oneTime = 0;
+    var memo = { capex: s.memo.capex, loanIn: s.memo.loanIn, prepay: s.memo.prepay };
+    s.memo = { capex: 0, loanIn: 0, prepay: 0 };
+
+    var rep = {
+      month: s.month, demand: demand, capacity: cap, revenue: rev, units: e.units, lost: lost, gm: e.gmEff, cogs: cogs, gp: gp,
+      rent: rentV, wages: wagesV, owner: C.ownerPay, misc: miscV, premium: premV, budget: budget, depr: depr,
+      op: op, interest: intr, income: income, oneTime: oneTime, pretax: pretax, tax: tax, principal: prin,
+      arIn: arIn, arBal: arTotal(s), memo: memo, cashBefore: cashBefore, cashAfter: s.cash, fiscal: fiscal, share: share, delay: delay,
+      price: plan.price, focus: plan.focus, fatigue: s.fatigue, review: null
+    };
+    s.lastReport = rep;
+    s.hist.push({ m: s.month, rev: rev, cash: s.cash, pretax: pretax, loan: s.loan, ar: arTotal(s), tax: tax });
+
+    s.mods.forEach(function (m) { m.left -= 1; });
+    s.mods = s.mods.filter(function (m) { return m.left > 0; });
+    s.acted = false; s.actionText = '';
+
+    if (fiscal) {
+      var y = yearOf(s.month), r = { year: y, rev: s.yearRev, pretax: yearPretaxAll, tax: tax, net: yearPretaxAll - tax, cashEnd: s.cash, repEnd: s.rep, pEnd: s.P, strat: s.strat ? s.strat.id : null, kpi: null, ok: false };
+      if (s.strat) { var kp = kpiInfo(s, s.strat.id, y); r.kpi = { label: kp.label, value: kp.value(r), ok: kp.ok(r) }; r.ok = r.kpi.ok; }
+      if (r.ok && s.cash >= 0) { s.achieved += 1; s.credit = clamp(s.credit + 6, 0, 100); s.rep = clamp(s.rep + 3, 0, 100); }
+      s.years.push(r); s.review = r; s.prevRev = s.yearRev; s.yearRev = 0;
+      rep.review = r;
+    }
+
+    if (s.cash < 0) {
+      s.over = true; s.bankrupt = true;
+      var recent = s.hist.slice(-3), avg = recent.reduce(function (a, h) { return a + h.pretax; }, 0) / recent.length;
+      s.bankruptReason = fiscal && tax > 0 && cashPreTax >= 0 ? 'tax' : (avg > 0 ? 'blackink' : 'loss');
+      return rep;
+    }
+    if (s.month >= 36) { s.over = true; return rep; }
+    s.month += 1;
+    if (s.hiring > 0) { s.staff += s.hiring; s.hiring = 0; }
+    s.event = null; s._ev = null; s.mile = null;
+    return rep;
+  }
+
+  /* ---------- 相談役のひとこと ---------- */
+  function advice(s, plan, P) {
+    var f = P.forecast;
+    function A(topic, mood, text) { return { who: '秘書の中村', topic: topic, mood: mood, text: text }; }
+    if (P.estEnd < 0) return A('資金', 'worry', '社長、このままだと月末に口座が足りません。銀行の佐藤さんによると、借入の枠はあと' + R(Math.max(0, limit(s) - s.loan)) + '万円。予算か投資を見直しませんか?');
+    if (P.fiscal) return A('税務', 'think', '今月は決算です。税理士の鈴木先生の試算で、納税は約' + R(P.estTax) + '万円。その分の現金が残るか、確認しておきましょう。');
+    if (s.month % 12 === 11) return A('税務', 'think', '来月は決算です。今期の利益は約' + R(P.yearPretax) + '万円、納税は約' + R(P.taxSoFar) + '万円の見込みです。現金を取り分けておきましょうね。');
+    if (s.fatigue >= 7) return A('体調', 'worry', '社長、顔色がよくありません…。今月は「休む」か、無理のない動きにしませんか?');
+    if (f.demand > f.capacity * 1.05) return A('供給', 'think', '現場の田中さんが「お客さんをさばき切れていません」と。人を増やすか、社長が現場に入ると回りますよ。');
+    if (arTotal(s) > P.fixed * 1.5) return A('入金', 'worry', '経理の木村さんより。売掛金が' + R(arTotal(s)) + '万円まで膨らんでいます。入金までの資金繰りに注意してくださいね。');
+    if (f.demand < f.capacity * 0.75) return A('集客', 'think', '営業の山本さんが言うには、人手に余裕があります。営業や商品力に力を入れて、需要を取りにいきましょう!');
+    if (s.cash > P.fixed * 6 && s.month < 28) return A('資金', 'smile', '現金に余裕がありますね。眠らせておくより、投資か繰上返済を考える時期かもしれません。');
+    var t = ['今月も落ち着いて進められそうです。迷ったら、まず「月末の口座の目安」を見てくださいね。', '数字は悪くありません。固定費の増えすぎにだけ気をつけましょう。', '社長、今月の見込みを一緒に確認しましょう。予算の効き目は下の数字で見られます。'];
+    return A('ひとこと', 'smile', t[s.month % 3]);
+  }
+
+  /* ---------- 結果 ---------- */
+  function netWorth(s) { return s.cash + arTotal(s) + s.bookValue - s.loan; }
+  var T = { legend: 2500, legendGrowth: 1.9, great: 1500, solid: 800, ok: 400 };
+
+  function result(s) {
+    var h = s.hist, n = h.length;
+    var sum = function (arr) { return arr.reduce(function (a, b) { return a + b; }, 0); };
+    var rev1 = sum(h.slice(0, 12).map(function (x) { return x.rev; }));
+    var rev3 = n > 24 ? sum(h.slice(24, 36).map(function (x) { return x.rev; })) : 0;
+    var nw = netWorth(s);
+    var growth = rev1 > 0 && n >= 36 ? rev3 / rev1 : 0;
+    var r = { months: n, netWorth: nw, growth: growth, rev1: rev1, rev3: rev3, totalTax: s.totalTax, survived: !s.bankrupt, achieved: s.achieved, quizN: s.quiz.n, quizC: s.quiz.c, betN: s.bet.n, betW: s.bet.w };
+    if (s.bankrupt) {
+      if (s.bankruptReason === 'blackink') { r.title = '黒字倒産'; r.comment = '利益は出ていたのに、入金より先に支払いが来て口座が尽きました。売掛金と資金繰りは別物です。'; }
+      else if (s.bankruptReason === 'tax') { r.title = '納税で力尽きた社長'; r.comment = '決算の納税額に備えた現金がありませんでした。利益が出たら、納税分を先に取り分けるのが鉄則です。'; }
+      else if (n < 12) { r.title = '開業早々の撤退'; r.comment = '固定費に対して売上が育つ前に、資金が尽きました。'; }
+      else if (n < 24) { r.title = '志半ばの倒産'; r.comment = '1年は持ちこたえましたが、赤字を止められませんでした。'; }
+      else { r.title = '惜しい倒産'; r.comment = '終盤まで粘りましたが、あと少し足りませんでした。'; }
+    } else if (nw >= T.legend && growth >= T.legendGrowth) { r.title = '急成長社長'; r.comment = '売上を大きく伸ばしながら、資産もしっかり残しました。上場を狙えるレベルです。'; }
+    else if (nw >= T.great) { r.title = '敏腕経営者'; r.comment = '資産を大きく増やしました。攻めと守りのバランスが取れています。'; }
+    else if (nw >= T.solid) { r.title = '堅実経営者'; r.comment = '無理をせず、着実に資産を積み上げました。'; }
+    else if (nw >= T.ok) { r.title = 'しぶとい社長'; r.comment = '倒産せずに3年を走り切りました。次はもう一歩、攻めてみましょう。'; }
+    else { r.title = '綱渡り社長'; r.comment = '生き残りましたが、資産は開業時より減りました。'; }
+    return r;
+  }
+
+  var API = {
+    C: C, T: T, CARDS: CARDS, VAR: VAR, hireCost: hireCost, CARD_ORDER: CARD_ORDER, cardCount: cardCount, INDUSTRIES: INDUSTRIES, FOCUS: FOCUS, STRAT: STRAT, EVENTS: EVENTS, newGame: newGame,
+    startMonth: startMonth, drawEvent: drawEvent, resolveEvent: resolveEvent, mileView: mileView, resolveMile: resolveMile,
+    canDo: canDo, doAction: doAction, step: step, preview: preview, forecast: forecast, project: project, roi: roi, actionRoi: actionRoi,
+    advice: advice, result: result, netWorth: netWorth, kpiInfo: kpiInfo,
+    calMonth: calMonth, yearOf: yearOf, limit: limit, rate: rate, capacity: capacity, arTotal: arTotal,
+    fixedMonthly: fixedMonthly, reserveOK: reserveOK, interest: interest, principal: principal, rent: rent, wages: wages, IND: IND
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Game = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var G = window.Game;
+  var KIND = { good: 'ラッキー', bad: 'ピンチ', choice: '商談', calm: 'ふつう', quiz: '経営判断', bet: '運だめし' };
+  var ACTIONS = [
+    { id: 'none', label: '様子見' }, { id: 'hire', label: '採用' }, { id: 'fire', label: '解雇' }, { id: 'borrow', label: '借入' },
+    { id: 'repay', label: '返済' }, { id: 'insure', label: '保険' }, { id: 'invest', label: '大型投資' }
+  ];
+  var INVEST = [
+    { k: 'equip', name: '設備・システム導入', cost: 150, eff: '生産性が恒久的に約+12%(最大3回)' },
+    { k: 'ad', name: '広告キャンペーン', cost: 100, eff: '営業力+25、評判+4' },
+    { k: 'dev', name: '新商品の開発', cost: 200, eff: '商品力+30' },
+    { k: 'expand', name: '拠点の拡張', cost: 400, eff: '供給力+40%・需要+15%、家賃+25%(最大2回)' }
+  ];
+  var PRICE = { '-1': '値下げ −10%', '0': '標準価格', '1': '値上げ +10%' };
+  var ui = { phase: 'setup', ind: 'food', s: null, plan: { sales: 5, dev: 5, edu: 0, price: 0, focus: 'sales' }, act: null, opt: null, m0: null, report: null, msg: '', confirmReset: false, copied: false, showShare: false, mileLog: [], mode: 'std', open: {}, spin: { state: 'ready', pos: 0 }, spinId: 0, card: null, log: [], err: '' };
+  var app = document.getElementById('app');
+  var IMG = { av: 'data:image/webp;base64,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', full: 'data:image/webp;base64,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' };
+  function secy(text, mood, topic, extra) {
+    var m = mood || 'smile';
+    return '<section class="secy ' + m + (extra ? ' ' + extra : '') + '"><div class="av"><img src="' + IMG.av + '" alt="秘書の中村美咲"></div>' +
+      '<div class="bub"><div class="nm"><b>秘書・中村</b>' + (topic ? '<span>' + topic + '</span>' : '') + '</div>' + text + '</div></section>';
+  }
+  function sp(s) { return '<p>' + s + '</p>'; }
+  var REACT = {
+    good: ['やりましたね、社長!', 'いい流れです。この勢いを活かしましょう。', '追い風です。うまく乗りましょう。'],
+    bad: ['大丈夫です、立て直せます。', '想定外でしたね…。まず資金の確認を。', 'ここは落ち着いて、できることから。'],
+    calm: ['今月は大きな動きはありません。', '静かな月ですね。足元を固めましょう。']
+  };
+  function reactOf(e, s) {
+    if (!e || e.pending) return null;
+    var k = e.kind === 'good' ? 'good' : e.kind === 'bad' ? 'bad' : e.kind === 'calm' ? 'calm' : null;
+    if (!k) return null;
+    var a = REACT[k];
+    return { text: a[(s.month + e.id.length) % a.length], mood: k === 'good' ? 'joy' : k === 'bad' ? 'worry' : 'smile' };
+  }
+
+  function fmt(n) { return Math.round(n).toLocaleString('ja-JP'); }
+  function fmtS(n) { var r = Math.round(n); return (r > 0 ? '+' : '') + r.toLocaleString('ja-JP'); }
+  function nc(n) { return Math.round(n) < 0 ? ' neg' : ''; }
+  function mlabel(m) { return G.yearOf(m) + '年目 ' + G.calMonth(m) + '月'; }
+  function gauge(v, red) {
+    var n = Math.max(0, Math.min(5, Math.round(v / 20))), p = '';
+    for (var i = 0; i < 5; i++) p += '<i class="' + (i < n ? 'on' + (red && n <= 1 ? ' red' : '') : '') + '"></i>';
+    return '<span class="gauge" role="img" aria-label="5段階中' + n + '">' + p + '</span>';
+  }
+  function fgauge(f) {
+    var n = Math.min(5, Math.ceil(f / 2)), p = '';
+    for (var i = 0; i < 5; i++) p += '<i class="' + (i < n ? 'on' + (f >= 7 ? ' red' : '') : '') + '"></i>';
+    return '<span class="gauge" role="img" aria-label="疲労' + f + '/10">' + p + '</span>';
+  }
+  var WORDS = ['最悪', '低い', 'ふつう', '良好', '高い', '最高'];
+  function gword(v) { return WORDS[Math.max(0, Math.min(5, Math.round(v / 20)))]; }
+
+  function render() {
+    if (ui.phase === 'setup') app.innerHTML = viewSetup();
+    else if (ui.phase === 'end') app.innerHTML = viewEnd();
+    else app.innerHTML = viewGame();
+  }
+
+  /* ---------- 開始画面 ---------- */
+  function viewSetup() {
+    var cards = Object.keys(G.INDUSTRIES).map(function (k) {
+      var I = G.INDUSTRIES[k];
+      var fixed = I.rent + I.wage * I.staff + G.C.ownerPay + 6 + 0.8 * I.staff;
+      var pay = I.arShare >= 0.3 ? '売上の' + Math.round(I.arShare * 100) + '%が' + I.arDelay + 'ヶ月後に入金' : '入金はほぼ即日';
+      var stars = '★★★'.slice(0, I.star) + '☆☆☆'.slice(0, 3 - I.star);
+      return '<button class="ind" data-act="pickInd" data-v="' + k + '" aria-pressed="' + (ui.ind === k) + '">' +
+        '<b>' + I.name + '</b><span class="tg">' + I.tag + '</span>' +
+        '<span class="st"><span>粗利率 ' + Math.round(I.gm * 100) + '%</span><span>固定費 約' + Math.round(fixed) + '万円/月</span><span>' + pay + '</span><span>難しさ ' + stars + '</span></span>' +
+        '<span class="qk">' + I.quirk + '</span></button>';
+    }).join('');
+    return '<div class="herorow"><section class="hero"><h1>経営者<br><em>人生ゲーム</em></h1>' +
+      '<p>資本金300万円で開業して、3年(36ターン)を走り切る。価格、社長の時間、予算、投資。毎月の判断が会社の運命を決める。</p></section>' +
+      '<img class="herochar" src="' + IMG.full + '" alt="秘書の中村美咲"></div>' +
+      secy(sp('はじめまして、秘書の中村美咲です。3年間、いちばん近くで社長を支えます。毎月ひとこと添えますので、迷ったら私の話も聞いてくださいね。まずは業種を選んでください。'), 'joy', 'はじめに') +
+      '<section><div class="sec-h"><h3>業種をえらぶ</h3></div><div class="inds">' + cards + '</div></section>' +
+      '<section class="card"><div class="sec-h"><h3>ルール</h3></div><ul class="rules">' +
+      '<li>1ターン=1ヶ月。毎月ルーレットでイベントが決まります。<b>判断</b>は経営の基本を知っていると良い選択ができ、<b>勝負</b>は運で結果が変わり、<b>商談</b>は損得を見て選び、ラッキー・ピンチは運しだいです。</li>' +
+      '<li><b>月末に口座が0万円を下回ったら倒産</b>。ゲームオーバー。</li>' +
+      '<li><b>採用・借入・広告・設備投資などは「カード」</b>で、使える枚数に限りがあります。採用の効果は翌月からです。毎年4月に少し補充されます。使うタイミングが腕の見せどころです。</li>' +
+      '<li>毎年4月に「経営方針」を決める。年度目標を達成すると信用と評判が上がる。</li>' +
+      '<li>売上は「集客 → 成約 → 供給力」の流れで決まる。いちばん細いところが詰まりになる。</li>' +
+      '<li>売上が立っても入金は後。決算(3月)には納税もある。</li>' +
+      '<li>予算の効果は遅れて出る。保険や現金の余裕は、悪いイベントの被害を小さくする。</li></ul></section>' +
+      '<button class="btn" data-act="start">この業種で開業する</button>';
+  }
+
+  /* ---------- 共通パーツ ---------- */
+  function viewHeader(s) {
+    var I = G.IND(s), mm = (ui.phase === 'report' && ui.report) ? ui.report.month : s.month;
+    var tools = ui.confirmReset
+      ? '<span class="small">最初からやり直す?</span><button class="ghost" data-act="resetYes">はい</button><button class="ghost" data-act="resetNo">いいえ</button>'
+      : '<button class="ghost" data-act="reset">やり直す</button>';
+    return '<header class="top"><div><div class="yr">' + mlabel(mm) + '</div><div class="turn">ターン ' + mm + ' / 36 ・ ' + I.name + '</div></div><div class="tools">' + tools + '</div></header>';
+  }
+
+  function viewTrack(s) {
+    var mm = (ui.phase === 'report' && ui.report) ? ui.report.month : s.month, cells = '';
+    for (var m = 1; m <= 36; m++) {
+      var hh = s.hist[m - 1], c = hh ? (hh.pretax >= 0 ? 'win' : 'lose') : '';
+      if (m === mm && ui.phase !== 'report' && !s.over) c += ' now';
+      cells += '<i class="' + c + '"></i>';
+    }
+    return '<section class="t36" aria-label="36ヶ月の進行"><div class="g">' + cells + '</div><div class="yl"><span>1年目</span><span>2年目</span><span>3年目</span></div></section>';
+  }
+
+  function goalLine(s) {
+    if (!s.strat) return '';
+    var kp = G.kpiInfo(s, s.strat.id, s.strat.year);
+    var cur = { rev: s.yearRev, pretax: s.yearPretax, cashEnd: s.cash, repEnd: s.rep, pEnd: s.P };
+    var ok = kp.ok(cur);
+    return '<div class="goal"><div><span class="small">年度目標</span> <b>' + kp.label + '</b></div><div class="now"><span>現在 <b>' + kp.value(cur) + '</b></span><span class="badge ' + (ok ? 'ok' : '') + '">' + (ok ? '今は達成ライン' : 'まだ届いていない') + '</span></div></div>';
+  }
+
+  function viewCash(s, P, after) {
+    var fm = G.fixedMonthly(s), danger = s.cash < fm * 1.5, hot = danger, line = '';
+    var pct = Math.max(2, Math.min(100, s.cash / (fm * 4) * 100));
+    if (after) {
+      var d = ui.report.cashAfter - ui.m0.cash;
+      line = '今月の増減 <b class="' + nc(d) + '">' + fmtS(d) + '万円</b>';
+      hot = s.cash < fm * 1.5;
+    } else {
+      var d2 = P.estEnd - s.cash;
+      if (P.estEnd < 0) { line = '<b class="neg">このままだと月末に口座がマイナス=倒産</b>'; hot = true; }
+      else if (d2 < 0) {
+        var run = s.cash / -d2; hot = hot || run <= 3;
+        line = '今月の見込み <b class="neg">' + fmtS(d2) + '万円</b>。このペースだと <b class="' + (run <= 3 ? 'neg' : '') + '">あと約' + (Math.round(run * 10) / 10) + 'ヶ月</b>で資金が尽きます';
+      } else line = '今月の見込み <b>' + fmtS(d2) + '万円</b>(黒字ペース)';
+      line += (P.fiscal ? '<br>今月は決算月。納税は約' + fmt(P.estTax) + '万円' : (P.monthsToFiscal <= 2 ? '<br>決算まであと' + P.monthsToFiscal + 'ヶ月。納税は約' + fmt(P.taxSoFar) + '万円の見込み' : ''));
+    }
+    return '<section class="card cash compact' + (hot ? ' hot' : '') + '"><div class="label">会社の口座(0万円を下回ると倒産)</div>' +
+      '<div class="big' + nc(s.cash) + '">' + fmt(s.cash) + '<small>万円</small></div>' +
+      '<div class="runbar' + (hot ? ' hot' : '') + '" role="img" aria-label="資金の余裕"><i style="width:' + pct.toFixed(0) + '%"></i></div>' +
+      '<div class="line">' + line + '</div></section>';
+  }
+
+  function metricsHtml(s, P) {
+    return (s.strat ? '<section class="card">' + goalLine(s) + '</section>' : '') + '<section class="mini">' +
+      '<div><small>借入</small><b>' + fmt(s.loan) + '<span>万円</span></b><small>年利' + (G.rate(s) * 100).toFixed(1) + '% ・ 限度' + fmt(G.limit(s)) + '万円</small></div>' +
+      '<div><small>社員(社長を除く)</small><b>' + s.staff + '<span>人</span></b><small>' + (s.hiring ? '来月 +' + s.hiring + '人 ・ ' : '') + 'さばける売上の上限 約' + fmt(G.capacity(s)) + '万円</small></div>' +
+      '<div><small>売掛金(入金待ち)</small><b>' + fmt(G.arTotal(s)) + '<span>万円</span></b><small>来月の入金 ' + fmt(s.ar[0]) + '万円</small></div>' +
+      '<div><small>純資産</small><b>' + fmt(G.netWorth(s)) + '<span>万円</span></b><small>現金+売掛+設備−借入</small></div></section>' +
+      '<section class="card"><div class="gauges">' +
+      '<div><span>評判<span class="gword">' + gword(s.rep) + '</span></span>' + gauge(s.rep, true) + '</div>' +
+      '<div><span>信用<span class="gword">' + gword(s.credit) + '</span></span>' + gauge(s.credit, true) + '</div>' +
+      '<div><span>営業力</span>' + gauge(s.S) + '</div><div><span>商品力</span>' + gauge(s.P) + '</div>' +
+      '<div><span>教育力</span>' + gauge(s.E) + '</div><div><span>社長の疲労<span class="gword">' + s.fatigue + '/10</span></span>' + fgauge(s.fatigue) + '</div></div>' +
+      '<div class="pills" style="margin-top:10px"><span class="pill' + (s.insured ? ' on' : '') + '">保険' + (s.insured ? 'あり' : 'なし') + '</span>' + (s.equip ? '<span class="pill on">設備導入 ×' + s.equip + '</span>' : '') + (s.expand ? '<span class="pill on">拠点拡張 ×' + s.expand + '</span>' : '') + (s.extraFixed ? '<span class="pill">出資者への支払い ' + s.extraFixed + '万/月</span>' : '') + (s.strat ? '<span class="pill on">方針:' + G.STRAT[s.strat.id].name + '</span>' : '') + '</div>' +
+      '<div class="goal"><div class="now"><span>今期の累計利益 <b class="' + nc(P.yearPretax) + '">' + fmtS(P.yearPretax) + '万円</b></span><span>納税見込み <b>' + fmt(P.taxSoFar) + '万円</b></span></div></div></section>';
+  }
+
+  function acc(key, title, hint, body) {
+    var open = !!ui.open[key];
+    return '<section><button class="accb" data-act="tog" data-v="' + key + '" aria-expanded="' + open + '"><span><b>' + title + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</span><span class="chev">' + (open ? '閉じる ▲' : '開く ▼') + '</span></button>' + (open ? '<div class="accbody">' + body + '</div>' : '') + '</section>';
+  }
+
+  function viewEvent(s) {
+    var e = s.event; if (!e) return '';
+    var tag = e.pending ? (e.tagline || '商談') : (e.tagline || KIND[e.kind]);
+    var h = '<section class="card ev ' + e.kind + (e.pending ? ' hot-ev' : '') + '"><span class="tag">' + tag + '</span><h2>' + e.title + '</h2><p>' + e.text + '</p>';
+    if (e.pending) {
+      if (e.kind === 'quiz') h += '<div class="sub">あなたの選択が、そのまま経営に響きます。基本を思い出して選びましょう。</div>';
+      if (e.kind === 'bet') h += '<div class="sub">成功確率と金額から、期待値で考えましょう。結果は運しだいです。</div>';
+      h += '<div class="choices">' + e.choices.map(function (c, i) {
+        var dis = c.hard && s.cash < c.need;
+        return '<button class="choice-btn" data-act="choice" data-v="' + i + '"' + (dis ? ' disabled' : '') + '><b>' + c.label + '</b>' + ((c.hint || dis) ? '<span>' + (c.hint || '') + (dis ? '(資金が足りません)' : '') + '</span>' : '') + '</button>';
+      }).join('') + '</div>';
+    } else {
+      h += '<div class="evres">' + (e.picked ? e.picked + ' → ' : '') + e.result + '</div>';
+    }
+    return h + '</section>';
+  }
+
+  var VERDICT = { correct: ['好判断', 'ok'], partial: ['まずまず', 'ok'], wrong: ['裏目', 'ng'], betwin: ['当たり!', 'ok'], betlose: ['ハズレ', 'ng'], safe: ['見送り', ''] };
+  function viewEvResult(e) {
+    if (!e) return '';
+    var v = VERDICT[e.verdict];
+    var h = '<section class="card ev ' + e.kind + '"><span class="tag">' + (e.tagline || KIND[e.kind]) + '</span>' + (v ? ' <span class="badge ' + v[1] + '">' + v[0] + '</span>' : '') + '<h2>' + e.title + '</h2>';
+    if (e.picked) h += '<p><b>あなたの選択:</b>' + e.picked + '</p>';
+    h += '<div class="evres">' + e.result + '</div>';
+    if (e.fxText) h += '<div class="fxline">' + e.fxText + '</div>';
+    if (e.explain) h += '<div class="explain"><b>ポイント</b>' + e.explain + '</div>';
+    return h + '</section>';
+  }
+
+  function viewMile(s) {
+    var v = G.mileView(s); if (!v) return '';
+    var h = secy(sp(v.id === 'profit'
+      ? '決算、おつかれさまでした。利益の使い道を決めましょう。賞与・投資・返済、どれも一長一短です。'
+      : '新しい年度のはじまりですね。経営方針を決めましょう。年度目標を達成できると、信用と評判が上がります。') + (s.month === 1 ? sp('開業祝いに、アクションカードが配られました(採用・借入・設備投資など)。枚数に限りがあるので、使いどころを見極めてください。') : (s.grantLog && s.grantLog.length ? sp('新年度のカードが補充されました:' + s.grantLog.join('、')) : '')), 'smile', '期首会議');
+    if (ui.mileLog.length) h += '<section class="card"><div class="minilog">' + ui.mileLog.map(function (l) { return '<div><b>' + l.title + '</b><span>' + l.picked + ' → ' + l.result + '</span></div>'; }).join('') + '</div></section>';
+    h += '<section class="card ev choice"><span class="tag">期首会議 ' + (v.idx + 1) + '/' + v.total + '</span><h2>' + v.title + '</h2><p>' + v.text + '</p><div class="choices">' +
+      v.choices.map(function (c, i) {
+        var dis = c.hard && s.cash < c.need;
+        return '<button class="choice-btn" data-act="mile" data-v="' + i + '"' + (dis ? ' disabled' : '') + '><b>' + c.label + '</b><span>' + (c.hint || '') + (dis ? '(資金が足りません)' : '') + '</span></button>';
+      }).join('') + '</div></section>';
+    return h;
+  }
+
+  /* ---------- 判断ボード ---------- */
+  function stepper(key, name, desc, v, roiObj, n) {
+    var r = '';
+    if (roiObj) {
+      var parts = [];
+      if (roiObj.up !== null) parts.push('+5万円 → ' + n + 'ヶ月の損益 <span class="' + (roiObj.up >= 0 ? 'good' : 'bad') + '">' + fmtS(roiObj.up) + '万円</span>');
+      if (roiObj.down !== null) parts.push('−5万円 → <span class="' + (roiObj.down >= 0 ? 'good' : 'bad') + '">' + fmtS(roiObj.down) + '万円</span>');
+      r = '<span class="roi">' + parts.join(' / ') + '</span>';
+    }
+    return '<div class="bud"><div><b>' + name + '</b><small>' + desc + '</small>' + r + '</div><div class="step">' +
+      '<button data-act="bud" data-v="' + key + ':-5" aria-label="' + name + 'を5万円減らす"' + (v <= 0 ? ' disabled' : '') + '>−</button>' +
+      '<output>' + v + '</output>' +
+      '<button data-act="bud" data-v="' + key + ':5" aria-label="' + name + 'を5万円増やす"' + (v >= 50 ? ' disabled' : '') + '>＋</button></div></div>';
+  }
+
+  function viewFunnel(s, P) {
+    var f = P.forecast, I = G.IND(s);
+    var supply = f.demand > 0 ? Math.min(1.5, f.capacity / f.demand) : 1.5;
+    var stuck = 'none', note = '';
+    if (f.demand > f.capacity * 1.03) {
+      stuck = 'supply';
+      note = '詰まりは「供給力」です。需要の約' + Math.round((1 - f.capacity / f.demand) * 100) + '%を取りこぼしています。営業や開発にお金を足しても売上は増えません。人・設備・拠点、または社長の現場入りで広げましょう。';
+    } else if (f.capacity > f.demand * 1.25) {
+      if (f.reach <= f.conv) { stuck = 'reach'; note = '詰まりは「集客」です。人手には余裕があります。営業予算や「営業に出る」で、お客さんの数を増やしましょう。'; }
+      else { stuck = 'conv'; note = '詰まりは「成約力(商品力)」です。お客さんは来ているのに取りこぼしています。開発予算や「商品づくり」が効きます。'; }
+    } else {
+      note = '需要と供給力がほぼ釣り合っています。次の一手は、需要と供給力を一緒に伸ばすことです。';
+    }
+    function bar(name, w, val, cls) {
+      return '<div class="fb ' + cls + '"><span>' + name + '</span><span class="bar"><i style="width:' + Math.max(4, Math.min(100, w * 100)) + '%"></i></span><span class="v">' + val + '</span></div>';
+    }
+    return '<section class="card"><div class="sec-h"><h3>売上のボトルネック</h3><small>今月の見込みベース</small></div><div class="fun">' +
+      bar('集客', f.reach / 1.8, f.reach.toFixed(2) + '倍', stuck === 'reach' ? 'stuck' : '') +
+      bar('成約力', f.conv / 1.8, f.conv.toFixed(2) + '倍', stuck === 'conv' ? 'stuck' : '') +
+      bar('供給力', supply / 1.5, Math.round(f.capacity / Math.max(1, f.demand) * 100) + '%', stuck === 'supply' ? 'stuck' : '') +
+      '</div><p class="stuck-note">' + note + '</p></section>';
+  }
+
+  var CELLS = ['quiz', 'bad', 'quiz', 'choice', 'good', 'quiz', 'bet', 'choice', 'bad', 'calm'];
+  var CELLPOS = [[1, 1], [2, 1], [3, 1], [4, 1], [4, 2], [4, 3], [3, 3], [2, 3], [1, 3], [1, 2]];
+  var CELLTXT = { good: 'ラッキー', bad: 'ピンチ', choice: '商談', calm: 'ふつう', quiz: '判断', bet: '勝負' };
+  function viewRoulette(s) {
+    var spinning = ui.spin.state === 'spinning';
+    var cells = CELLS.map(function (k, i) {
+      return '<span class="rcell k-' + k + (ui.spin.pos === i && ui.spin.state !== 'ready' ? ' on' : '') + '" data-i="' + i + '" style="grid-column:' + CELLPOS[i][0] + ';grid-row:' + CELLPOS[i][1] + '">' + CELLTXT[k] + '</span>';
+    }).join('');
+    return '<section class="card roul' + (spinning ? ' spinning' : '') + '"><div class="sec-h"><h3>今月の運命ルーレット</h3><small>' + (spinning ? '止まる場所は…!' : '止まった所で決まる') + '</small></div>' +
+      '<div class="strip" id="strip">' + cells + '<span class="rcell mid">判断は経営力、<br>勝負は運</span></div>' +
+      '<button class="btn" data-act="spin"' + (spinning ? ' disabled' : '') + '>' + (spinning ? '回転中…' : 'ルーレットを回す') + '</button></section>';
+  }
+  function startSpin() {
+    var s = ui.s; if (!s || !s.event || ui.spin.state !== 'ready') return;
+    var idxs = [];
+    CELLS.forEach(function (c, i) { if (c === s.event.kind) idxs.push(i); });
+    var target = idxs.length ? idxs[Math.floor(Math.random() * idxs.length)] : 0;
+    var id = ++ui.spinId;
+    ui.spin = { state: 'spinning', pos: 0 };
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (reduce) { ui.spin = { state: 'done', pos: target }; render(); return; }
+    render();
+    var total = CELLS.length + target, n = 0, speed = window.__spinSpeed || 1;
+    (function tick() {
+      if (ui.spinId !== id || ui.phase !== 'plan') return;
+      n++; ui.spin.pos = n % CELLS.length;
+      var cs = document.querySelectorAll('#strip .rcell');
+      for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('on', i === ui.spin.pos);
+      if (n >= total) { setTimeout(function () { if (ui.spinId !== id) return; ui.spin = { state: 'done', pos: target }; render(); }, 350 * speed); return; }
+      var x = n / total;
+      setTimeout(tick, (50 + 220 * x * x * x) * speed);
+    })();
+  }
+
+  function presetPlan(k, s) {
+    var b = k === 'safe' ? { sales: 0, dev: 0, edu: 0 } : k === 'bold' ? { sales: 15, dev: 10, edu: 5 } : { sales: 5, dev: 5, edu: 0 };
+    var p = { sales: b.sales, dev: b.dev, edu: b.edu, price: 0, focus: 'sales' };
+    if (s.fatigue >= (k === 'safe' ? 5 : 7)) { p.focus = 'rest'; return p; }
+    var f = G.forecast(s, p);
+    if (f.demand > f.capacity * 1.03) p.focus = 'field';
+    else if (k === 'safe') p.focus = 'field';
+    else if (k === 'bold' && s.P < s.S) p.focus = 'product';
+    return p;
+  }
+
+  function viewStance(s) {
+    var defs = [['safe', '守る', '予算ゼロで現金を守る'], ['std', 'ふつう', '営業5万・開発5万'], ['bold', '攻める', '営業15・開発10・教育5']];
+    var rows = defs.map(function (d) {
+      var pl = presetPlan(d[0], s), P = G.preview(s, pl), pj = G.project(s, pl, G.C.horizon).cashOp, bad = P.estEnd < 0;
+      return '<button class="stn' + (bad ? ' bad' : '') + '" data-act="stance" data-v="' + d[0] + '"><span class="l"><b>' + d[1] + '</b><small>' + d[2] + '</small></span>' +
+        '<span class="r"><small>月末の口座</small><b class="' + (bad ? 'neg' : '') + '">' + fmt(P.estEnd) + '万</b>' + (bad ? '<em>倒産の恐れ</em>' : '') + '<small>' + G.C.horizon + 'ヶ月の損益 <b style="font-size:inherit" class="' + nc(pj) + '">' + fmtS(pj) + '万</b></small></span></button>';
+    }).join('');
+    return '<section class="card"><div class="sec-h"><h3>今月の方針を選んで締める</h3><small>タップで決定</small></div><div class="stances">' + rows + '</div></section>';
+  }
+
+  function recAction(s, P) {
+    if (s.acted) return null;
+    var f = P.forecast, fm = G.fixedMonthly(s);
+    if (P.estEnd < 0 || s.cash < fm * 2) {
+      var room = Math.max(0, G.limit(s) - s.loan), amt = Math.min(200, Math.floor(room / 100) * 100);
+      if (amt >= 100) { var a = { type: 'borrow', amount: amt }; if (G.canDo(s, a).ok) return { a: a, key: 'borrow', label: amt + '万円を借りる', why: '資金が薄いので、先に現金を確保します' }; }
+    }
+    if (f.demand > f.capacity * 1.05) { var h = { type: 'hire' }; if (G.canDo(s, h).ok) return { a: h, key: 'hire', label: '社員を1人採用する', why: 'お客さんをさばき切れていません' }; }
+    return null;
+  }
+
+  function cardCost(s, k) {
+    var I = G.IND(s), c = G.C;
+    return { hire: '採用費' + G.hireCost(s, 'std') + '万〜', fire: '退職金' + Math.round(I.wage * c.fireCostRate) + '万', borrow: '手数料2%', equip: c.investEquip + '万', expand: c.investExpand + '万', ad: '50〜200万', dev: '100〜350万', outsource: '月20万×3', factor: '手数料8%', sale: '粗利−6pt', refresh: '10万', insure: '月' + c.insurancePremium + '万' }[k];
+  }
+  var DEFOPT = { hire: 'std', borrow: '200', ad: 'web', dev: 'std', factor: '50' };
+  function cardAction(k) {
+    var o = ui.opt;
+    if (k === 'hire') return { type: 'hire', v: o || 'std' };
+    if (k === 'borrow') return o ? { type: 'borrow', amount: +o } : null;
+    if (k === 'ad') return { type: 'invest', kind: 'ad', v: o || 'web' };
+    if (k === 'dev') return { type: 'invest', kind: 'dev', v: o || 'std' };
+    if (k === 'equip' || k === 'expand') return { type: 'invest', kind: k };
+    if (k === 'factor') return { type: 'factor', pct: o ? +o : 50 };
+    return { type: k };
+  }
+  function roiLine(s, a) {
+    var r = G.actionRoi(s, ui.plan, a);
+    if (!r) return '';
+    return '<span class="roi ' + (r.net >= 0 ? 'good' : 'bad') + '">' + r.n + 'ヶ月の見込み:損益の改善 ' + fmtS(r.delta) + ' − 費用 ' + fmt(r.cost) + ' = ' + fmtS(r.net) + '万円</span>';
+  }
+  function optBtn(v, label, sub, disabled) {
+    return '<button class="opt" data-act="selOpt" data-v="' + v + '" aria-pressed="' + (String(ui.opt) === String(v)) + '"' + (disabled ? ' disabled' : '') + '><b>' + label + '</b><small>' + sub + '</small></button>';
+  }
+  function cardDetail(s) {
+    var k = ui.card; if (!k) return '';
+    var D = G.CARDS[k], a = cardAction(k), chk = a ? G.canDo(s, a) : { ok: false, why: '' }, I = G.IND(s), h = '<p><b>' + D.name + 'カード</b>(残り' + s.cards[k] + '枚)</p><p class="small">' + D.desc + '</p>';
+    if (k === 'hire') {
+      h += '<div class="opts">' + optBtn('std', '標準採用', '来月から勤務<br>採用費' + G.hireCost(s, 'std') + '万') + optBtn('pro', '経験者採用', '来月から勤務<br>教育力+4・' + G.hireCost(s, 'pro') + '万') + optBtn('temp', '短期スタッフ', '今月から3ヶ月間<br>' + G.hireCost(s, 'temp') + '万+月' + Math.round(I.wage * 0.7) + '万') + '</div>';
+      if (ui.opt !== 'temp') h += '<small>採用は決定した翌月から戦力になります。人件費は月' + Math.round(I.wage * s.wageMul) + '万円(ずっと)。</small>';
+    }
+    if (k === 'borrow') {
+      var room = Math.max(0, G.limit(s) - s.loan);
+      h += '<div class="opts">' + [100, 200, 300].map(function (v) { return optBtn(v, v + '万円', '月' + (Math.round(v / G.C.loanTermMonths * 10) / 10) + '万円返済', v > room); }).join('') + '</div><small>年利' + (G.rate(s) * 100).toFixed(1) + '%・手数料2%・24回で返済。あと借りられる額: ' + fmt(room) + '万円(限度は信用で決まる)</small>';
+    }
+    if (k === 'ad' || k === 'dev') {
+      h += '<div class="opts">' + Object.keys(G.VAR[k]).map(function (id) { var v = G.VAR[k][id]; return optBtn(id, v.label, v.desc + '<br>' + v.cost + '万円'); }).join('') + '</div>';
+    }
+    if (k === 'factor') {
+      h += '<div class="opts">' + optBtn(50, '半分を現金化', '約' + fmt(G.arTotal(s) * 0.5) + '万円') + optBtn(100, '全額を現金化', '約' + fmt(G.arTotal(s)) + '万円') + '</div><small>手数料8%を引いた額が今すぐ入ります(売掛金の合計 ' + fmt(G.arTotal(s)) + '万円)。</small>';
+    }
+    if (a && (k === 'hire' || k === 'equip' || k === 'expand' || k === 'ad' || k === 'dev' || k === 'outsource' || k === 'sale')) h += roiLine(s, a);
+    if (k === 'equip' || k === 'expand') h += '<small>経費にはならず、24ヶ月かけて少しずつ費用になります(現金は先に出ていきます)。</small>';
+    if (chk && !chk.ok && chk.why) h += '<div class="why">' + chk.why + '</div>';
+    h += '<button class="btn" data-act="use"' + (a && chk.ok ? '' : ' disabled') + '>このカードを使う</button>';
+    return '<div class="detail">' + h + '</div>';
+  }
+  function handHtml(s) {
+    var n = G.cardCount(s);
+    var cs = G.CARD_ORDER.map(function (k) {
+      var c = s.cards[k];
+      return '<button class="hc' + (c <= 0 ? ' empty' : '') + '" data-act="pick" data-v="' + k + '" aria-pressed="' + (ui.card === k) + '"' + (c <= 0 ? ' disabled' : '') + '><span class="hn">' + G.CARDS[k].name + '</span><span class="hx">×' + c + '</span><span class="hcst">' + cardCost(s, k) + '</span></button>';
+    }).join('');
+    return '<section class="card"><div class="sec-h"><h3>手札</h3><small>残り' + n + '枚・使い切りです</small></div><div class="hand">' + cs + '</div>' + cardDetail(s) +
+      '<small style="display:block;margin-top:8px">カードは毎年4月に補充されます(使い切らなかった分は持ち越し)。何枚でも、いつでも使えます。使いどころが腕の見せどころです。採用は、決めた翌月から戦力になります。</small></section>';
+  }
+
+  function tuneHtml(s, P, pend) {
+    var I = G.IND(s), h = viewFunnel(s, P);
+    var fo = Object.keys(G.FOCUS).map(function (k) {
+      var F = G.FOCUS[k];
+      return '<button class="opt" data-act="focus" data-v="' + k + '" aria-pressed="' + (ui.plan.focus === k) + '"><b>' + F.name + '</b><small>' + F.eff + '</small></button>';
+    }).join('');
+    h += '<section class="card"><div class="sec-h"><h3>社長の時間</h3><small>今月の使い道は1つ</small></div><div class="focus">' + fo + '</div>' +
+      '<small style="display:block;margin-top:8px">疲労は ' + s.fatigue + '/10。7以上だと効果が半分になり、10になると倒れます。</small></section>';
+    var pr = [-1, 0, 1].map(function (p) {
+      var e = G.forecast(s, Object.assign({}, ui.plan, { price: p }));
+      return '<button class="opt" data-act="price" data-v="' + p + '" aria-pressed="' + (ui.plan.price === p) + '"><b>' + PRICE[String(p)] + '</b><small>売上 ' + fmt(e.revenue) + '万<br>粗利 ' + fmt(e.gp) + '万</small></button>';
+    }).join('');
+    h += '<section class="card"><div class="sec-h"><h3>価格</h3><small>今月の見込み</small></div><div class="seg">' + pr + '</div>' +
+      '<small style="display:block;margin-top:8px">' + I.quirk + '</small></section>';
+    var R = G.roi(s, ui.plan);
+    h += '<section class="card"><div class="sec-h"><h3>予算の配分</h3><small>万円 / 月</small></div>' +
+      stepper('sales', '営業', '営業力↑ → 集客が増える。効果はすぐ', ui.plan.sales, R.sales, R.n) +
+      stepper('dev', '開発', '商品力↑ → 成約と評判が上がる。2ヶ月後', ui.plan.dev, R.dev, R.n) +
+      stepper('edu', '教育', '生産性↑・退職しにくい。1ヶ月後', ui.plan.edu, R.edu, R.n) +
+      '<small style="display:block;margin-top:6px">損益は今後' + R.n + 'ヶ月の合計(費用込み・期待値)。供給力が上限なら、営業を足しても増えません。</small></section>';
+    return h;
+  }
+
+  function sheetHtml(s, P) {
+    var f = P.forecast, miss = f.demand > f.capacity ? Math.round((1 - f.capacity / f.demand) * 100) : 0;
+    return '<section class="card"><div class="tbl">' +
+      '<div class="row"><span>需要(来るお客さん)</span><b>' + fmt(f.demand) + '万円</b></div>' +
+      '<div class="row"><span>供給力(さばける上限)</span><b>' + fmt(f.capacity) + '万円</b></div>' +
+      '<div class="row hl"><span>売上の見込み</span><b>' + fmt(f.revenue) + '万円</b></div>' +
+      (miss > 0 ? '<div class="alert">需要の約' + miss + '%を取りこぼします。</div>' : '') +
+      '<div class="row"><span>今月の現金の入り</span><b>' + fmt(f.revenue * (1 - P.share) + P.arIn) + '万円</b></div>' +
+      '<div class="row sub"><span>売上のうち即入金 (' + Math.round((1 - P.share) * 100) + '%)</span><b>' + fmt(f.revenue * (1 - P.share)) + '</b></div>' +
+      '<div class="row sub"><span>売掛金の入金(確定)</span><b>' + fmt(P.arIn) + '</b></div>' +
+      '<div class="row"><span>今月の現金の出</span><b>−' + fmt(P.cogs + P.fixed) + '万円</b></div>' +
+      '<div class="row sub"><span>仕入れ・原価</span><b>' + fmt(P.cogs) + '</b></div>' +
+      '<div class="row sub"><span>人件費+役員報酬</span><b>' + fmt(P.wages + P.owner) + '</b></div>' +
+      '<div class="row sub"><span>家賃+その他の経費</span><b>' + fmt(P.rent + P.misc) + '</b></div>' +
+      '<div class="row sub"><span>予算(営業・開発・教育)</span><b>' + fmt(P.budget) + '</b></div>' +
+      (P.premium ? '<div class="row sub"><span>保険料</span><b>' + fmt(P.premium) + '</b></div>' : '') +
+      (P.interest + P.principal > 0 ? '<div class="row sub"><span>借入の利息+元本返済</span><b>' + fmt(P.interest + P.principal) + '</b></div>' : '') +
+      (P.fiscal ? '<div class="row sub"><span>決算の納税(見込み)</span><b>' + fmt(P.estTax) + '</b></div>' : '') +
+      '<div class="row total"><span>月末の口座(目安)</span><b class="' + (P.estEnd < 0 ? 'neg' : '') + '">' + fmt(P.estEnd) + '万円</b></div></div></section>';
+  }
+
+  function viewPlan(s) {
+    var P = G.preview(s, ui.plan), adv = G.advice(s, ui.plan, P);
+    var rc = reactOf(s.event, s), pend = !!(s.event && s.event.pending), h;
+    if (pend) {
+      var kl = s.event.kind === 'quiz' ? '経営判断です。あなたの選択が、そのまま数字に響きます。基本を思い出して、落ち着いて選びましょう。' : (s.event.kind === 'bet' ? '勝負の前に、成功確率と金額から「期待値」を考えましょう。うまい話ほど、疑ってかかるのが基本です。' : '商談です。口座の残りを見て、無理のない判断を。');
+      h = secy(sp(kl) + (adv.topic === '資金' || adv.topic === '供給' ? sp(adv.text) : ''), 'think', s.event.kind === 'quiz' ? '判断' : s.event.kind === 'bet' ? '勝負' : '商談');
+    } else h = secy((rc ? sp(rc.text) : '') + sp(adv.text), rc && adv.mood === 'smile' ? rc.mood : adv.mood, adv.topic);
+    var rec = recAction(s, P);
+    ui.recA = rec ? rec.a : null;
+    if (rec) h += '<button class="btn alt recb" data-act="rec">おすすめ:' + rec.label + '(カード残り' + s.cards[rec.key] + '枚)</button><div class="rec-why">' + rec.why + '</div>';
+    ui.log.forEach(function (m) { h += '<div class="done"><span class="ck">✓</span><span>' + m + '</span></div>'; });
+    h += handHtml(s);
+    var inner = '';
+    inner += acc('tune', '細かい調整', ui.mode === 'custom' ? '調整中' : '社長の時間・価格・予算を自分で決める(通常は自動)', tuneHtml(s, P, pend));
+    inner += acc('sheet', '今月の見込みの内訳', '', sheetHtml(s, P));
+    inner += acc('stat', '経営指標・年度目標', '', metricsHtml(s, P));
+    h += acc('more', '詳細メニュー', '調整・内訳・指標', inner);
+    if (!pend) h += '<button class="btn" data-act="close">今月を締める</button>';
+    return h;
+  }
+
+  /* ---------- 月次結果 ---------- */
+  function row(label, v, cls, extra) {
+    return '<div class="row ' + (cls || '') + '"><span>' + label + '</span><b class="' + (extra || '') + '">' + v + '</b></div>';
+  }
+
+  function reviewCard(rv) {
+    var st = rv.strat ? G.STRAT[rv.strat].name : '—';
+    var h = '<section class="card review"><h3>' + rv.year + '年目 決算レビュー</h3><div class="tbl">' +
+      row('方針', st) + row('年間の売上', fmt(rv.rev) + '万円') + row('税引前の利益', fmtS(rv.pretax) + '万円', '', nc(rv.pretax)) + row('納税', '−' + fmt(rv.tax) + '万円') + row('税引後の利益', fmtS(rv.net) + '万円', 'total', nc(rv.net)) + '</div>';
+    if (rv.kpi) h += '<div class="notes"><div class="alert ' + (rv.kpi.ok ? '' : 'red') + '"><span class="badge ' + (rv.kpi.ok ? 'ok' : 'ng') + '">' + (rv.kpi.ok ? '年度目標 達成' : '年度目標 未達') + '</span> ' + rv.kpi.label + '(実績 ' + rv.kpi.value + ')' + (rv.kpi.ok ? '。信用 +6、評判 +3。' : '。') + '</div></div>';
+    return h + '</section>';
+  }
+
+  function viewReport(s) {
+    var r = ui.report, h = '';
+    var dCash = r.cashAfter - ui.m0.cash;
+    var rtext, rmood, ev = ui.evRes;
+    if (ev && ev.verdict === 'correct') { rtext = 'いい判断でした、社長!この調子でいきましょう。'; rmood = 'joy'; }
+    else if (ev && ev.verdict === 'wrong') { rtext = '裏目に出てしまいました…。「ポイント」を読んで、次に活かしましょう。'; rmood = 'worry'; }
+    else if (ev && ev.verdict === 'partial') { rtext = '悪くない判断でしたが、もう一手うまい選択がありました。'; rmood = 'think'; }
+    else if (ev && ev.verdict === 'betwin') { rtext = 'ついてますね、社長!でも、運に頼りすぎは禁物ですよ。'; rmood = 'joy'; }
+    else if (ev && ev.verdict === 'betlose') { rtext = '運が悪かっただけです。大切なのは、期待値で判断することですよ。'; rmood = 'think'; }
+    else if (s.bankrupt) { rtext = '口座がマイナスになってしまいました…。ここまでの経営、本当におつかれさまでした。'; rmood = 'worry'; }
+    else if (r.review && r.review.kpi && r.review.kpi.ok) { rtext = '決算を乗り越えました。そして年度目標も達成です。信用と評判が上がりますよ。'; rmood = 'joy'; }
+    else if (r.review) { rtext = '決算です。納税は済みました。年度目標は届きませんでしたが、次の年度で取り返しましょう。'; rmood = 'think'; }
+    else if (r.pretax > 0 && dCash < -10) { rtext = '黒字なのに口座は減っています。「内訳」の「利益と現金のズレ」を見てください。'; rmood = 'think'; }
+    else if (r.pretax > 0) { rtext = '今月は黒字です。この調子で、現金も増やしていきましょう。'; rmood = 'joy'; }
+    else { rtext = '今月は赤字でした。どこが重かったか、内訳で確認しましょう。'; rmood = 'worry'; }
+    if (ev && ev.picked) h += viewEvResult(ev);
+    h += secy(sp(s.bankrupt ? '口座がマイナスになってしまいました…。ここまでの経営、本当におつかれさまでした。' : rtext), s.bankrupt ? 'worry' : rmood, '今月の振り返り');
+    h += '<section class="card rep"><h2>' + mlabel(r.month) + ' の結果' + (s.bankrupt ? ':倒産' : '') + '</h2>' +
+      '<div class="meta">社長の時間:' + G.FOCUS[r.focus].name + ' ・ 価格:' + PRICE[String(r.price)] + ' ・ 疲労 ' + r.fatigue + '/10</div>' +
+      '<div class="res-num three"><div><small>売上</small><b>' + fmt(r.revenue) + '</b><small>万円</small></div>' +
+      '<div><small>税引前利益</small><b class="' + nc(r.pretax) + '">' + fmtS(r.pretax) + '</b><small>万円</small></div>' +
+      '<div><small>口座の増減</small><b class="' + nc(dCash) + '">' + fmtS(dCash) + '</b><small>万円</small></div></div></section>';
+
+    var d = '<section class="card rep"><div class="tbl">';
+    d += row('売上', fmt(r.revenue) + '万円', 'hl');
+    if (r.share > 0.02) d += row('うち入金は後(売掛金)', fmt(r.revenue * r.share) + '万円(' + r.delay + 'ヶ月後)', 'sub');
+    d += row('売上原価(粗利率' + Math.round(r.gm * 100) + '%)', '−' + fmt(r.cogs));
+    d += row('粗利', fmt(r.gp), 'total');
+    d += row('人件費+役員報酬', '−' + fmt(r.wages + r.owner), 'sub');
+    d += row('家賃+その他の経費', '−' + fmt(r.rent + r.misc), 'sub');
+    d += row('営業・開発・教育の予算', '−' + fmt(r.budget), 'sub');
+    if (r.premium) d += row('保険料', '−' + fmt(r.premium), 'sub');
+    if (r.depr > 0.4) d += row('減価償却(設備・拠点の費用化)', '−' + fmt(r.depr), 'sub');
+    if (r.oneTime > 0.4 || r.income > 0.4) d += row('臨時の収支(イベント・採用・賞与など)', fmtS(r.income - r.oneTime), 'sub', nc(r.income - r.oneTime));
+    if (r.interest > 0.4) d += row('借入の利息', '−' + fmt(r.interest), 'sub');
+    d += row('税引前の利益', fmtS(r.pretax) + '万円', 'total', nc(r.pretax));
+    if (r.fiscal) d += row('決算:納税(利益の25%)', '−' + fmt(r.tax) + '万円', 'hl');
+    d += '</div>';
+    var lines = [], dAR = r.arBal - ui.m0.ar, known = r.pretax + r.depr - dAR - r.principal - r.memo.prepay - r.memo.capex + r.memo.loanIn - r.tax;
+    var other = dCash - known;
+    lines.push(['税引前の利益', r.pretax]);
+    if (r.depr > 0.4) lines.push(['減価償却(現金は出ていない)', r.depr]);
+    if (Math.abs(dAR) > 0.5) lines.push(['売掛金の増減(入金待ちに回った分)', -dAR]);
+    if (r.principal + r.memo.prepay > 0.5) lines.push(['借入の元本返済', -(r.principal + r.memo.prepay)]);
+    if (r.memo.loanIn > 0.5) lines.push(['借入で入ったお金', r.memo.loanIn]);
+    if (r.memo.capex > 0.5) lines.push(['設備・拠点への投資', -r.memo.capex]);
+    if (r.tax > 0.5) lines.push(['納税', -r.tax]);
+    if (Math.abs(other) > 0.5) lines.push(['その他(貸倒れなど)', other]);
+    d += '<div class="cap">利益と現金のズレ</div><div class="tbl">' + lines.map(function (l) { return row(l[0], fmtS(l[1]), 'sub', nc(l[1])); }).join('') +
+      row('口座の増減(' + fmt(ui.m0.cash) + ' → ' + fmt(r.cashAfter) + ')', fmtS(dCash) + '万円', 'total', nc(dCash)) + '</div>';
+    var notes = [];
+    if (r.lost > r.demand * 0.06) notes.push('需要の約' + Math.round(r.lost / r.demand * 100) + '%(' + fmt(r.lost) + '万円分)を取りこぼしました。供給力を上げる手があります。');
+    if (r.fiscal && !s.over) notes.push('新しい年度から人件費が' + Math.round(G.C.wageUp * 100) + '%上がります(ベースアップ)。');
+    if (notes.length) d += '<div class="notes">' + notes.map(function (n) { return '<div class="alert">' + n + '</div>'; }).join('') + '</div>';
+    d += '</section>';
+    h += acc('rep', '内訳を見る', '売上・経費・利益と現金のズレ', d);
+    if (r.review) h += reviewCard(r.review);
+    h += '<button class="btn" data-act="next">' + (s.over ? '結果を見る' : (s.month % 12 === 1 ? '次の月へ(期首会議)' : '次の月へ(ルーレット)')) + '</button>';
+    return h;
+  }
+
+  function viewGame() {
+    var s = ui.s, h = viewHeader(s) + viewTrack(s), P;
+    if (ui.phase === 'mile') {
+      P = G.preview(s, ui.plan);
+      h += viewMile(s) + viewCash(s, P, false);
+    } else if (ui.phase === 'plan') {
+      P = G.preview(s, ui.plan);
+      if (ui.mileLog.length) h += '<section class="card"><div class="minilog">' + ui.mileLog.map(function (l) { return '<div><b>' + l.title + '</b><span>' + l.picked + ' → ' + l.result + '</span></div>'; }).join('') + '</div></section>';
+      if (ui.spin.state !== 'done') return h + viewRoulette(s) + viewCash(s, P, false);
+      h += viewEvent(s) + viewCash(s, P, false) + viewPlan(s);
+    } else if (ui.phase === 'report') h += viewCash(s, null, true) + viewReport(s);
+    return h;
+  }
+
+  /* ---------- 終了画面 ---------- */
+  function niceStep(r) {
+    var c = [50, 100, 200, 250, 500, 1000, 2000, 5000];
+    for (var i = 0; i < c.length; i++) if (r / c[i] <= 5) return c[i];
+    return 5000;
+  }
+  function chart(s) {
+    var h = s.hist, W = 360, H = 220, L = 46, Rr = 10, T = 12, B = 26;
+    var maxV = 0, minV = 0;
+    h.forEach(function (x) { maxV = Math.max(maxV, x.rev, x.cash); minV = Math.min(minV, x.cash); });
+    var step = niceStep(maxV - minV);
+    var top = Math.ceil(maxV / step) * step, bot = Math.floor(minV / step) * step;
+    if (top === bot) top = bot + step;
+    var pw = W - L - Rr, ph = H - T - B;
+    function X(i) { return L + pw * (i + 0.5) / 36; }
+    function Y(v) { return T + ph * (1 - (v - bot) / (top - bot)); }
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="毎月の売上(棒)と口座残高(線)の推移">';
+    for (var g = bot; g <= top + 0.1; g += step) {
+      svg += '<line class="' + (g === 0 ? 'cg-zero' : 'cg-grid') + '" x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(g).toFixed(1) + '" y2="' + Y(g).toFixed(1) + '"/>' +
+        '<text class="cg-txt" x="' + (L - 6) + '" y="' + (Y(g) + 3.5).toFixed(1) + '" text-anchor="end">' + fmt(g) + '</text>';
+    }
+    var bw = pw / 36 * 0.66;
+    h.forEach(function (x, i) {
+      var y0 = Y(0), y1 = Y(Math.max(0, x.rev));
+      svg += '<rect class="cg-bar" x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, y0 - y1).toFixed(1) + '" rx="1.5"/>';
+    });
+    var pts = h.map(function (x, i) { return X(i).toFixed(1) + ',' + Y(x.cash).toFixed(1); }).join(' ');
+    svg += '<polyline class="cg-line" points="' + pts + '"/>';
+    var last = h[h.length - 1];
+    svg += '<circle class="cg-dot" cx="' + X(h.length - 1).toFixed(1) + '" cy="' + Y(last.cash).toFixed(1) + '" r="5"/>';
+    [1, 6, 12, 18, 24, 30, 36].forEach(function (m) {
+      svg += '<text class="cg-txt" x="' + X(m - 1).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + m + '</text>';
+    });
+    svg += '<text class="cg-txt" x="' + (W - Rr) + '" y="' + (T - 2) + '" text-anchor="end">単位:万円 / 横軸:ターン</text></svg>';
+    return svg;
+  }
+  function shareText(s, r) {
+    var I = G.IND(s);
+    return '経営者人生ゲーム【' + I.name + '】\n称号:' + r.title + '\n' + (r.survived ? '3年完走 / 最終純資産 ' + fmt(r.netWorth) + '万円' : r.months + 'ヶ月目(' + mlabel(r.months) + ')で倒産') + '\n3年間の売上 ' + fmt(s.hist.reduce(function (a, x) { return a + x.rev; }, 0)) + '万円 / 納税 ' + fmt(s.totalTax) + '万円 / 年度目標 ' + r.achieved + '/3 達成' + (r.quizN ? ' / 好判断 ' + r.quizC + '/' + r.quizN : '');
+  }
+  function viewEnd() {
+    var s = ui.s, r = G.result(s), I = G.IND(s);
+    var totalRev = s.hist.reduce(function (a, x) { return a + x.rev; }, 0);
+    var h = '<header class="top"><div><div class="yr">結果発表</div><div class="turn">' + I.name + ' ・ ' + s.hist.length + 'ヶ月</div></div></header>';
+    h += secy(sp(r.survived ? (r.title + '!3年間、おつかれさまでした。' + (r.achieved >= 2 ? '年度目標もよく達成されました。' : 'また挑戦するなら、年度目標も狙ってみましょう。')) : '残念でしたが、ここまで本当におつかれさまでした。次はきっと、もっとうまくいきます。'), r.survived && r.netWorth >= G.T.solid ? 'joy' : 'worry', '結果発表');
+    h += '<section class="card"><div class="label">あなたの称号</div><div class="res-title' + (r.survived ? '' : ' bk') + '">' + r.title + '</div><p style="margin-top:6px">' + r.comment + '</p>';
+    h += '<div class="res-num">';
+    if (r.survived) h += '<div><small>最終純資産</small><b>' + fmt(r.netWorth) + '万円</b></div><div><small>売上の伸び(3年目÷1年目)</small><b>' + r.growth.toFixed(2) + '倍</b></div>';
+    else h += '<div><small>倒産した月</small><b>' + mlabel(r.months) + '</b></div><div><small>倒産時の口座</small><b class="neg">' + fmt(s.cash) + '万円</b></div>';
+    h += '<div><small>3年間の売上合計</small><b>' + fmt(totalRev) + '万円</b></div><div><small>年度目標の達成</small><b>' + r.achieved + ' / 3</b></div></div></section>';
+    if (s.years.length) {
+      h += '<section class="card"><div class="sec-h"><h3>年度ごとの成績</h3></div>' + s.years.map(function (y) {
+        var st = y.strat ? G.STRAT[y.strat].name : '—';
+        return '<div class="yrow"><div class="t"><span>' + y.year + '年目</span><span>' + st + '</span>' + (y.kpi ? '<span class="badge ' + (y.kpi.ok ? 'ok' : 'ng') + '">' + (y.kpi.ok ? '目標達成' : '目標未達') + '</span>' : '') + '</div>' +
+          '<div class="s">売上 ' + fmt(y.rev) + '万円 ・ 税引前利益 ' + fmtS(y.pretax) + '万円 ・ 納税 ' + fmt(y.tax) + '万円</div>' + (y.kpi ? '<div class="s">目標:' + y.kpi.label + '(実績 ' + y.kpi.value + ')</div>' : '') + '</div>';
+      }).join('') + '</section>';
+    }
+    h += '<section class="card"><div class="sec-h"><h3>売上と口座の推移</h3></div><div class="chart-wrap">' + chart(s) + '</div><div class="legend" style="margin-top:6px"><span><i style="background:var(--ink)"></i>月の売上</span><span><i style="background:var(--pop)"></i>口座残高</span></div></section>';
+    if (r.quizN || r.betN) {
+      var qr = r.quizN ? r.quizC / r.quizN : 0;
+      h += '<section class="card"><div class="sec-h"><h3>経営判断の成績</h3></div><div class="res-num" style="margin-top:0"><div><small>経営判断 好判断</small><b>' + r.quizC + ' / ' + r.quizN + '</b></div><div><small>運だめし 当たり</small><b>' + r.betW + ' / ' + r.betN + '</b></div></div>' +
+        '<p style="margin-top:10px;font-size:14px">' + (r.quizN === 0 ? '' : qr >= 0.8 ? '判断の基本がよくできています。この感覚は、実際の経営でも武器になります。' : qr >= 0.5 ? '半分以上は好判断。裏目に出た場面の「ポイント」を、おさらいしてみましょう。' : '判断の差が数字に出ました。「ポイント」を読んでもう一度挑戦すると、結果が変わります。') + '</p></section>';
+    }
+    h += '<section class="card"><div class="sec-h"><h3>結果をシェア</h3></div>';
+    h += '<button class="btn alt" data-act="copy" style="width:100%">' + (ui.copied ? 'コピーしました' : '結果テキストをコピー') + '</button>';
+    if (ui.showShare) h += '<textarea class="share" id="sharebox" readonly style="margin-top:10px">' + shareText(s, r) + '</textarea>';
+    h += '</section>';
+    h += '<div class="btns"><button class="btn" data-act="again">同じ業種でもう一度</button><button class="btn alt" data-act="toSetup">業種を選び直す</button></div>';
+    return h;
+  }
+
+  /* ---------- 操作 ---------- */
+  function beginMonth() {
+    var s = ui.s;
+    ui.m0 = { cash: s.cash, ar: G.arTotal(s) };
+    var ph = G.startMonth(s);
+    ui.act = null; ui.opt = null; ui.msg = ''; ui.report = null; ui.confirmReset = false; ui.mileLog = []; ui.open = {}; ui.log = []; ui.card = null; ui.err = ''; ui.spinId++; ui.spin = { state: 'ready', pos: 0 };
+    if (ui.mode !== 'custom') ui.plan = presetPlan(ui.mode, s);
+    ui.phase = ph === 'mile' ? 'mile' : 'plan';
+    render(); window.scrollTo(0, 0);
+  }
+  function startGame() {
+    ui.s = G.newGame(ui.ind, Math.floor(Math.random() * 2147483646) + 1);
+    ui.mode = 'std'; ui.plan = { sales: 5, dev: 5, edu: 0, price: 0, focus: 'sales' }; ui.copied = false; ui.showShare = false;
+    beginMonth();
+  }
+  var H = {
+    pickInd: function (v) { ui.ind = v; render(); },
+    start: startGame,
+    again: startGame,
+    toSetup: function () { ui.phase = 'setup'; ui.s = null; render(); window.scrollTo(0, 0); },
+    reset: function () { ui.confirmReset = true; render(); },
+    resetNo: function () { ui.confirmReset = false; render(); },
+    resetYes: function () { ui.confirmReset = false; ui.phase = 'setup'; ui.s = null; render(); window.scrollTo(0, 0); },
+    choice: function (v) { G.resolveEvent(ui.s, +v); H.close(); },
+    mile: function (v) {
+      G.resolveMile(ui.s, +v);
+      ui.mileLog = ui.s.mile.log.slice();
+      if (ui.s.mile.done) { ui.phase = 'plan'; ui.spin = { state: 'ready', pos: 0 }; render(); window.scrollTo(0, 0); startSpin(); return; }
+      render(); window.scrollTo(0, 0);
+    },
+    selOpt: function (v) { ui.opt = String(v); render(); },
+    focus: function (v) { ui.plan.focus = v; ui.mode = 'custom'; render(); },
+    price: function (v) { ui.plan.price = +v; ui.mode = 'custom'; render(); },
+    spin: startSpin,
+    tog: function (v) { ui.open[v] = !ui.open[v]; render(); },
+    stance: function (v) { ui.mode = v; ui.plan = presetPlan(v, ui.s); H.close(); },
+    rec: function () { if (!ui.recA) return; var r = G.doAction(ui.s, ui.recA); if (r.ok) ui.log.push(r.msg); render(); },
+    pick: function (v) { ui.card = (ui.card === v) ? null : v; ui.opt = DEFOPT[v] || null; ui.err = ''; render(); },
+    use: function () {
+      var k = ui.card, a = k ? cardAction(k) : null; if (!a) return;
+      var r = G.doAction(ui.s, a);
+      if (r.ok) { ui.log.push(r.msg); ui.card = null; ui.opt = null; }
+      render();
+    },
+    bud: function (v) {
+      var p = v.split(':'), k = p[0], d = +p[1];
+      ui.plan[k] = Math.max(0, Math.min(50, ui.plan[k] + d)); ui.mode = 'custom'; render();
+    },
+    close: function () {
+      ui.evRes = ui.s.event ? JSON.parse(JSON.stringify(ui.s.event)) : null;
+      ui.report = G.step(ui.s, ui.plan);
+      ui.phase = 'report'; render(); window.scrollTo(0, 0);
+    },
+    next: function () {
+      if (ui.s.over) { ui.phase = 'end'; render(); window.scrollTo(0, 0); } else { beginMonth(); if (ui.phase === 'plan') startSpin(); }
+    },
+    copy: function () {
+      var s = ui.s, r = G.result(s), txt = shareText(s, r);
+      var fallback = function () { ui.showShare = true; render(); var b = document.getElementById('sharebox'); if (b) { b.focus(); b.select(); } };
+      try {
+        navigator.clipboard.writeText(txt).then(function () { ui.copied = true; render(); }, fallback);
+      } catch (e) { fallback(); }
+    }
+  };
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act]');
+    if (!t || t.disabled) return;
+    var f = H[t.getAttribute('data-act')];
+    if (f) f(t.getAttribute('data-v'));
+  });
+
+  render();
+})();
+</script>
+<footer style="font-family:'Noto Sans JP',sans-serif;font-size:13px;text-align:center;padding:16px;color:#1c2557"><a href="guide.html">経営用語ガイド</a> ・ <a href="about.html">運営者情報</a> ・ <a href="privacy.html">プライバシーポリシー</a><br>&copy; Tatsuya Ishii</footer>
+<!-- AD_SLOT: 承認後に広告ユニットをここへ配置(ゲーム操作ボタンの近くには置かない) -->
+</body></html>
