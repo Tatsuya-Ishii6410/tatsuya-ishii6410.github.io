@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>つなぐ便（仮称）｜引越し・運送の業者間マッチング　運営：株式会社ブレックス</title>
+<style>
+:root{
+  --main:#0f2289; --main-dark:#0b184f; --accent:#cd1225;
+  --ink:#222222; --sub:#444444; --line:#d8d5cc;
+  --bg:#ffffff; --bg-soft:#f2ede6; --focus:#ff7200;
+  --radius:8px; --tap:52px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.8}
+header{background:var(--bg);border-bottom:4px solid var(--main);padding:18px 20px 14px}
+header .name{font-size:28px;font-weight:700;color:var(--main);letter-spacing:.02em;line-height:1.4}
+header .name small{font-size:14px;color:var(--accent);font-weight:700;vertical-align:middle}
+header .sub{font-size:14px;color:var(--sub);margin-top:4px}
+nav{background:var(--bg);border-bottom:1px solid var(--line);padding:12px;display:flex;gap:8px}
+nav a{flex:1;color:var(--main);background:#fff;border:2px solid var(--main);border-radius:var(--radius);text-decoration:none;font-size:16px;font-weight:700;padding:10px 8px;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.4}
+nav a.current{background:var(--main);color:#fff}
+nav a:hover{background:var(--bg-soft)}
+nav a.current:hover{background:var(--main-dark)}
+nav a:focus{outline:3px solid var(--focus);outline-offset:2px}
+@media (max-width:600px){nav{flex-wrap:wrap}nav a{flex:1 1 42%}}
+main{max-width:960px;margin:0 auto;padding:24px 20px 8px}
+.notice{font-size:14px;color:var(--sub);border:1px solid var(--line);background:var(--bg-soft);border-radius:var(--radius);padding:10px 14px}
+h1{font-size:24px;line-height:1.5;margin:20px 0 8px;color:var(--main)}
+.lead{font-size:16px;margin:0 0 8px}
+h2{font-size:19px;line-height:1.5;border-left:6px solid var(--accent);padding-left:10px;margin:36px 0 14px;color:var(--main)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.case{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:#fff}
+.case h3{font-size:18px;margin:6px 0 8px;line-height:1.5}
+.kind{display:inline-block;font-size:14px;font-weight:700;color:var(--accent);border:2px solid var(--accent);padding:2px 10px;border-radius:999px;margin-right:6px}
+.size{display:inline-block;font-size:14px;font-weight:700;color:var(--main);border:2px solid var(--main);padding:2px 10px;border-radius:999px}
+.detail{font-size:15px;color:var(--sub);margin:0 0 6px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--tap);background:var(--main);color:#fff;border:none;border-radius:var(--radius);font-size:17px;font-weight:700;padding:12px 16px;margin-top:14px;cursor:pointer}
+.btn:hover{background:var(--main-dark)}
+.btn:focus{outline:3px solid var(--focus);outline-offset:2px}
+.steps{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:var(--bg-soft)}
+.steps p{margin:0 0 10px;font-size:16px}
+.steps p:last-child{margin-bottom:0}
+.steps b{color:var(--main)}
+.small{font-size:14px;color:var(--sub)}
+.record{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:#fff}
+.record dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:10px 14px;font-size:15px;line-height:1.7}
+.record dt{font-weight:700;color:var(--main)}
+.record dd{margin:0}
+.feedback{display:none;margin-top:12px;padding:12px 14px;border:2px solid var(--main);border-radius:var(--radius);background:#e8f2fb;font-size:15px;line-height:1.7}
+.feedback.show{display:block}
+@media (max-width:600px){.record dl{grid-template-columns:1fr;gap:2px}.record dd{margin-bottom:10px}}
+footer{background:var(--main);color:#fff;padding:18px 20px;margin-top:40px;font-size:14px}
+footer .bar{background:var(--main-dark);margin:12px -20px -18px;padding:10px 20px}
+@media (max-width:600px){h1{font-size:21px}.btn{font-size:16px}header .name{font-size:24px}}
+</style></head><body>
+<header>
+  <div class="name">つなぐ便 <small>仮称</small></div>
+  <div class="sub">引越し・運送の業者間マッチング　／　運営：株式会社ブレックス</div>
+</header>
+<nav>
+  <a href="#jobs" class="current" aria-current="page">案件を見る</a><a href="#flow">利用の流れ</a><a href="#record">成約の記録</a><a href="#buy">燃料・ETC</a>
+</nav>
+<main>
+  <p class="notice">これは画面のイメージです。案件は掲載例です。</p>
+
+  <h1>空いている便と、頼みたい仕事をつなぎます</h1>
+  <p class="lead">長距離の帰り便、繁忙期の応援、エリア外の案件。会員同士で仕事を紹介し合える場所です。燃料カードとETCカードも、法人の条件で使えます。</p>
+
+  <h2 id="jobs">募集中の案件</h2>
+  <div class="list">
+    <div class="case">
+      <span class="kind">帰り便</span><span class="size">2t車</span>
+      <h3>神戸市から姫路市への引越し</h3>
+      <p class="detail">1月9日（土）午後／作業員1名希望</p>
+      <p class="detail">荷物は2LDKの一部です。金額は応相談です。</p>
+      <button class="btn" type="button" data-done="応募を受け付けました。案件を出した会社と、チャットで条件を確認できます。">この案件に応募する</button>
+    </div>
+    <div class="case">
+      <span class="kind">応援募集</span><span class="size">4t車</span>
+      <h3>大阪市から奈良市への引越し</h3>
+      <p class="detail">3月20日（土）終日／作業員2名希望</p>
+      <p class="detail">繁忙期の応援です。金額は会員だけに表示します。</p>
+      <button class="btn" type="button" data-done="応募を受け付けました。案件を出した会社と、チャットで条件を確認できます。">この案件に応募する</button>
+    </div>
+    <div class="case">
+      <span class="kind">通常の案件</span><span class="size">軽車両</span>
+      <h3>西宮市から京都市への引越し</h3>
+      <p class="detail">1月15日（金）午前／単身・少量</p>
+      <p class="detail">エレベーターがあります。</p>
+      <button class="btn" type="button" data-done="応募を受け付けました。案件を出した会社と、チャットで条件を確認できます。">この案件に応募する</button>
+    </div>
+  </div>
+
+  <h2 id="flow">利用の流れ</h2>
+  <div class="steps">
+    <p><b>1. 案件を出す</b>　出発地と到着地、日時、車の大きさを入力します。お客様の名前と詳しい住所は載せません。</p>
+    <p><b>2. 受けたい会社が応募する</b>　条件はチャットで確認します。</p>
+    <p><b>3. 成約したら記録する</b>　仕事が決まったら、金額と紹介料を記録します。お客様の連絡先は、成約した会社同士だけで交換します。</p>
+  </div>
+
+  <h2 id="record">成約の記録</h2>
+  <div class="record">
+    <dl>
+      <dt>成約日</dt><dd>掲載例</dd>
+      <dt>案件</dt><dd>神戸市から姫路市への引越し</dd>
+      <dt>金額</dt><dd>会員だけに表示</dd>
+      <dt>紹介料</dt><dd>紹介した会社と受けた会社で、半分ずつ負担します</dd>
+    </dl>
+  </div>
+  <p class="small">紹介料の割合は、運用を始める前に参加会社と決めます。</p>
+
+  <h2 id="buy">燃料カード・ETCカード</h2>
+  <div class="list">
+    <div class="case">
+      <h3>燃料カード</h3>
+      <p class="detail">1台で契約するより安い、法人の単価で給油できます。申込はこの画面から受け付けます。</p>
+      <button class="btn" type="button" data-done="燃料カードの申込を受け付けました。担当から、単価と申込に必要なものを連絡します。">燃料カードを申し込む</button>
+    </div>
+    <div class="case">
+      <h3>ETCカード</h3>
+      <p class="detail">法人の割引が使えます。保証金など、申込の前に必要な条件を先に表示します。</p>
+      <button class="btn" type="button" data-done="ETCカードの条件を表示します。保証金など、申込の前に必要な条件を確認してから進めます。">条件を見てから申し込む</button>
+    </div>
+  </div>
+</main>
+<footer>
+  つなぐ便（仮称）　運営会社：株式会社ブレックス
+  <div class="bar">参加が決まった会社・事業者だけが使えます。</div>
+</footer>
+<script>
+document.querySelectorAll('nav a').forEach(function(a){
+  a.addEventListener('click',function(){
+    document.querySelectorAll('nav a').forEach(function(x){x.classList.remove('current');x.removeAttribute('aria-current')});
+    a.classList.add('current');a.setAttribute('aria-current','page');
+  });
+});
+document.querySelectorAll('button[data-done]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var box=b.parentElement.querySelector('.feedback');
+    if(!box){box=document.createElement('p');box.className='feedback';box.setAttribute('role','status');b.parentElement.appendChild(box);}
+    box.textContent=b.getAttribute('data-done');box.classList.add('show');
+  });
+});
+</script>
+</body></html>
